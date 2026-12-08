@@ -106,7 +106,7 @@ function doctorCard(doctor){
  </article>`;
 }
 function insights(){
- return `<div class="page-toolbar"><h2>注册时间</h2>${periodControl()}</div><label class="search-field">${icon('search')}<input id="doctor-search" type="search" placeholder="按备注搜索" value="${esc(doctorSearch)}" aria-label="按备注搜索"></label><div id="doctor-list">${doctorList()}</div>`;
+ return `<div class="page-toolbar rw-insight-period">${periodControl()}</div><label class="search-field">${icon('search')}<input id="doctor-search" type="search" placeholder="按备注搜索" value="${esc(doctorSearch)}" aria-label="按备注搜索"></label><div id="doctor-list">${doctorList()}</div>`;
 }
 function doctorList(){
  const list=insightDoctors().filter(doctor=>RepWorkspace.doctorNote(doctor.id).includes(doctorSearch));
