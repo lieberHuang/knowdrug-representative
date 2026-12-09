@@ -8,7 +8,7 @@ function save(key,value){try{localStorage.setItem(STORE+key,JSON.stringify(value
 let published={name:'',photo:'assets/avatar-empty.svg'};
 let period=[7,30].includes(read('period',7))?read('period',7):7;
 let page='home',params={},doctorSearch='',currentMetric='qa',previewSpeaking=false,overviewIndex=0,overviewScrollFrame=0,overviewTouchStart=null,overviewSwipeUntil=0;
-const names={home:'首页',avatar:'我的数字人',videoDetail:'视频详情',insights:'医生洞察',stats:'使用统计',doctor:'医生洞察详情',knowledge:'知识库问答',agreements:'用户协议'};
+const names={home:'首页',avatar:'我的数字人',videoDetail:'视频详情',insights:'医生洞察',stats:'使用统计',doctor:'医生洞察详情',knowledge:'知识库问答',agreements:'用户协议',scripts:'选择话术',generationRecords:'生成记录',modeling:'数字人建模'};
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let toastTimer;
 let afterSheetClose=null;
@@ -22,15 +22,26 @@ const shanghaiDate=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai',yea
 const dayStamp=value=>Date.parse(shanghaiDate.format(new Date(value))+'T00:00:00Z');
 function dayLabel(day){const date=new Date(dayStamp(Date.now())-day*86400000);return `${date.getUTCMonth()+1}/${date.getUTCDate()}`;}
 const sampleLogins=[...new Map(EVENTS.map(event=>[`${event.doctor}:${event.day}`,{...event,type:'login'}])).values()];
-function doctorActivity(){
+function linkedActivity(invitedOnly=false){
  const kinds={login:'login',ask:'qa',play:'video'};
  const today=dayStamp(Date.now());
- const contacts=RepWorkspace.demoEvents();
- const live=contacts.filter(event=>kinds[event.type]&&Number.isFinite(Date.parse(event.at))).map(event=>({
+ const invited=new Set(invitedOnly?RepWorkspace.demoDoctors().filter(doctor=>{
+  if(doctor.registrationSource!=='invite'&&doctor.registrationSource)return false;
+  const repId=RepWorkspace.currentRepId();
+  if(doctor.registrationRepId)return doctor.registrationRepId===repId;
+  // Older invitation registrations linked a representative just after account creation.
+  const linked=Object.values(doctor.linkedAt||{}).map(at=>Date.parse(at));
+  const created=Date.parse(doctor.created);
+  const linkedHere=Date.parse(doctor.linkedAt?.[repId]);
+  return Math.abs(linkedHere-created)<1000&&linked.filter(at=>Math.abs(at-created)<1000).length===1;
+ }).map(doctor=>doctor.id):[]);
+ return RepWorkspace.demoEvents().filter(event=>(!invitedOnly||invited.has(event.doctorId))&&kinds[event.type]&&Number.isFinite(Date.parse(event.at))).map(event=>({
   doctor:event.doctorId,type:kinds[event.type],at:event.at,day:(today-dayStamp(event.at))/86400000,
   question:event.type==='ask'?{text:event.question,topic:event.topic}:null
  }));
- return [...EVENTS,...sampleLogins,...live];
+}
+function doctorActivity(){
+ return [...EVENTS,...sampleLogins,...linkedActivity()];
 }
 function withinPeriod(event){return event.day>=0&&event.day<period;}
 function eventsFor(doctor=null,type=null){
@@ -57,17 +68,22 @@ function latestLogin(doctorId){
 }
 function periodControl(){return `<div class="period-switch" role="group" aria-label="统计周期"><button data-period="7" class="${period===7?'active':''}" aria-pressed="${period===7}">近7天</button><button data-period="30" class="${period===30?'active':''}" aria-pressed="${period===30}">近30天</button></div>`;}
 function metricPanel(events){return `<div class="metrics-panel"><button class="metric" data-page="insights"><div class="metric-label">${icon('person')}活跃医生</div><div class="metric-value">${countDoctors(events)}<span>位</span></div></button><button class="metric" data-feature="qa"><div class="metric-label">${icon('chat')}日达仙问答</div><div class="metric-value">${typeCount(events,'qa')}<span>次</span></div></button><button class="metric" data-feature="guides"><div class="metric-label">${icon('book')}相关指南</div><div class="metric-value">${typeCount(events,'guides')}<span>次</span></div></button><button class="metric" data-feature="video"><div class="metric-label">${icon('play')}数字人观看</div><div class="metric-value">${typeCount(events,'video')}<span>次</span></div></button></div>`;}
-function overviewSeries(events,type){const ranges=period===7?Array.from({length:7},(_,i)=>[6-i,6-i]):Array.from({length:6},(_,i)=>[29-i*5,25-i*5]);return ranges.map(([older,newer])=>{const rows=events.filter(event=>event.day<=older&&event.day>=newer);return {label:older===newer?dayLabel(older):`${dayLabel(older)}–${dayLabel(newer)}`,value:type==='doctors'?countDoctors(rows.filter(event=>event.type==='login')):typeCount(rows,type)};});}
+function overviewSeries(events,type){
+ return Array.from({length:period},(_,index)=>{
+  const day=period-1-index, rows=events.filter(event=>event.day===day);
+  return {label:dayLabel(day),value:type==='doctors'?countDoctors(rows.filter(event=>event.type==='login')):typeCount(rows,type)};
+ });
+}
 function overviewCharts(events){
- const items=[{name:'活跃医生',type:'doctors',value:countDoctors(events.filter(event=>event.type==='login')),unit:'位',icon:'person',page:'insights'},{name:'日达仙问答',type:'qa',value:typeCount(events,'qa'),unit:'次',icon:'chat',feature:'qa'},{name:'数字人观看',type:'video',value:typeCount(events,'video'),unit:'次',icon:'play',feature:'video'}];
- return `<section class="overview-carousel" aria-label="项目概览趋势"><div class="overview-charts" id="overview-charts">${items.map(item=>{const points=overviewSeries(events,item.type),max=Math.max(1,...points.map(point=>point.value));return `<button type="button" class="overview-chart" ${item.page?`data-page="${item.page}"`:`data-feature="${item.feature}"`} aria-label="${item.name}，${period===7?'近7天':'近30天'}共 ${item.value} ${item.unit}，查看详情"><span class="overview-chart-heading">${icon(item.icon)}<span>${item.name}</span></span><span class="overview-chart-bars" aria-hidden="true">${points.map(point=>`<i style="--bar-height:${point.value?Math.max(8,Math.round(point.value/max*100)):3}%" data-tooltip="${esc(point.label)} · ${point.value}${item.unit}"></i>`).join('')}</span><span class="overview-chart-foot"><strong>${item.value}<small>${item.unit}</small></strong><span>查看详情 ›</span></span></button>`;}).join('')}</div><div class="overview-carousel-progress"><div class="overview-page-dots" aria-label="切换概览图表">${items.map((item,index)=>`<button type="button" data-overview-index="${index}" aria-label="查看${item.name}图表" ${index===overviewIndex?'aria-current="true"':''} class="${index===overviewIndex?'active':''}"></button>`).join('')}</div></div></section>`;
+ const items=[{name:'活跃用户',type:'doctors',value:countDoctors(events.filter(event=>event.type==='login')),unit:'位',icon:'person',page:'insights'},{name:'日达仙问答',type:'qa',value:typeCount(events,'qa'),unit:'次',icon:'chat',feature:'qa'},{name:'数字人观看',type:'video',value:typeCount(events,'video'),unit:'次',icon:'play',feature:'video'}];
+ return `<section class="overview-carousel" aria-label="项目概览趋势"><div class="overview-charts" id="overview-charts">${items.map(item=>{const points=overviewSeries(events,item.type),max=Math.max(1,...points.map(point=>point.value));return `<button type="button" class="overview-chart" ${item.page?`data-page="${item.page}"`:`data-feature="${item.feature}"`} aria-label="${item.name}，${period===7?'近7天':'近30天'}共 ${item.value} ${item.unit}，查看详情"><span class="overview-chart-heading">${icon(item.icon)}<span>${item.name}</span></span><span class="overview-chart-bars" data-days="${period}" aria-hidden="true">${points.map(point=>`<i style="--bar-height:${point.value?Math.max(8,Math.round(point.value/max*100)):3}%" data-tooltip="${esc(point.label)} · ${point.value}${item.unit}"></i>`).join('')}</span><span class="overview-chart-foot"><strong>${item.value}<small>${item.unit}</small></strong><span>查看详情 ›</span></span></button>`;}).join('')}</div><div class="overview-carousel-progress"><div class="overview-page-dots" aria-label="切换概览图表">${items.map((item,index)=>`<button type="button" data-overview-index="${index}" aria-label="查看${item.name}图表" ${index===overviewIndex?'aria-current="true"':''} class="${index===overviewIndex?'active':''}"></button>`).join('')}</div></div></section>`;
 }
 function updateOverviewIndex(index){const dots=$$('[data-overview-index]');overviewIndex=Math.max(0,Math.min(index,dots.length-1));dots.forEach((dot,i)=>{dot.classList.toggle('active',i===overviewIndex);if(i===overviewIndex)dot.setAttribute('aria-current','true');else dot.removeAttribute('aria-current');});}
 function scrollOverviewTo(index,animate=true){const track=$('#overview-charts'),cards=$$('.overview-chart',track||document);if(!track||!cards.length)return;updateOverviewIndex(index);const left=cards[overviewIndex].offsetLeft-cards[0].offsetLeft;if(typeof track.scrollTo==='function')track.scrollTo({left,behavior:animate&&!reduced?'smooth':'instant'});else track.scrollLeft=left;}
 function moduleRows(events,onlyClinical=false){const items=onlyClinical?MODULES.filter(m=>m.id!=='qa'):MODULES;const max=Math.max(1,...items.map(m=>typeCount(events,m.id)));return items.map(m=>{const total=typeCount(events,m.id);const doctors=countDoctors(events.filter(e=>e.type===m.id));return `<button class="module-row" data-feature="${m.id}"><span class="module-icon">${icon(m.icon)}</span><div><h3>${m.name}</h3><div class="module-bar"><i style="width:${total/max*100}%"></i></div></div><strong>${total}</strong><span class="chevron">›</span></button>`;}).join('');}
 function photo(profile,cls='',alt='数字人形象'){return `<img class="${cls}" src="${esc(profile.photo)}" alt="${esc(alt)}">`;}
 function home(){
- const events=eventsFor();
+ const events=linkedActivity(true).filter(withinPeriod);
  const hour=Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Shanghai',hour:'numeric',hour12:false}).format(new Date()));
  const greeting=hour<11?'上午好':hour<14?'中午好':'晚上好';
  return `<div class="greeting"><h1>${published.name?esc(published.name)+'，'+greeting:'欢迎使用知药'}</h1></div><section class="portrait-card"><img class="portrait" src="${esc(published.photo)}" alt="${esc(published.name)}的数字人"><div class="portrait-info"><h2>我的数字人</h2>${VideoDesk.videos(RepWorkspace.currentRepId()).length?'<span class="rep-video-ready">视频已就绪</span>':''}<button class="text-btn" data-page="avatar">查看详情 <span>›</span></button></div></section><div class="section-head"><h2>项目概览</h2>${periodControl()}</div>${overviewCharts(events)}${RepWorkspace.homeVideos()}`;
@@ -156,7 +172,7 @@ function doctorRouteUrl(id){
 function navigate(target,newParams={},fromHistory=false,replace=false){
  if(!names[target])target='home';
  stopSpeech();page=target;params=newParams;document.body.dataset.page=page;
- const selected=page==='videoDetail'?'avatar':page==='doctor'?'insights':page;
+ const selected=['videoDetail','scripts','modeling'].includes(page)?'avatar':page==='doctor'?'insights':page;
  $$('.tab').forEach(button=>{const on=button.dataset.page===selected;button.classList.toggle('active',on);button.setAttribute('aria-current',on?'page':'false');});
  if(!fromHistory)history[replace?'replaceState':'pushState']({page,params},'',doctorRouteUrl(page==='doctor'?params.id:''));
  render();window.scrollTo({top:0,behavior:'instant'});
@@ -184,7 +200,7 @@ $('#sheet').addEventListener('click',e=>{if(e.target===$('#sheet')){const r=e.ta
 let touchStart=null;$('#sheet').addEventListener('touchstart',e=>{touchStart=$('#sheet').scrollTop<=0?e.touches[0].clientY:null;},{passive:true});$('#sheet').addEventListener('touchend',e=>{if(touchStart!==null&&e.changedTouches[0].clientY-touchStart>90)$('#sheet').close();touchStart=null;},{passive:true});
 $('#profile').onclick=()=>openSheet('我的',RepWorkspace.myMarkup());
 
-function featureDetail(type){const module=MODULES.find(m=>m.id===type)||{id:'video',name:'数字人观看'};const all=eventsFor(page==='doctor'?params.id:null,type);const ranked=DOCTORS.map(d=>({doctor:d,count:all.filter(e=>e.doctor===d.id).length})).filter(r=>r.count).sort((a,b)=>b.count-a.count);openSheet(module.name,`<div class="feature-detail-metrics"><div><div class="detail-number">${all.length}</div><div class="detail-label">使用次数</div></div><div><div class="detail-number">${countDoctors(all)}</div><div class="detail-label">使用医生</div></div></div>${chartHTML(all,type,'feature')}<h3>医生使用排行</h3>${ranked.map(({doctor,count})=>`<div class="rank-row"><span class="doctor-avatar">${esc(doctor.name[0])}</span><span>${esc(doctor.name)}</span><strong>${count}次</strong></div>`).join('')}`);}
+function featureDetail(type){const module=MODULES.find(m=>m.id===type)||{id:'video',name:'数字人观看'};const all=page==='home'?linkedActivity(true).filter(event=>withinPeriod(event)&&event.type===type):eventsFor(page==='doctor'?params.id:null,type);const ranked=doctorAccounts().map(d=>({doctor:d,count:all.filter(e=>e.doctor===d.id).length})).filter(r=>r.count).sort((a,b)=>b.count-a.count);openSheet(module.name,`<div class="feature-detail-metrics"><div><div class="detail-number">${all.length}</div><div class="detail-label">使用次数</div></div><div><div class="detail-number">${countDoctors(all)}</div><div class="detail-label">使用医生</div></div></div>${chartHTML(all,type,'feature')}<h3>医生使用排行</h3>${ranked.map(({doctor,count})=>`<div class="rank-row"><span class="doctor-avatar">${esc(doctor.name[0])}</span><span>${esc(doctor.name)}</span><strong>${count}次</strong></div>`).join('')}`);}
 function stopSpeech(){if(window.speechSynthesis)window.speechSynthesis.cancel();previewSpeaking=false;const button=$('#preview-play');if(button)button.innerHTML=`${icon('play')}播放介绍`;}
 function exportStats(){const events=eventsFor();const rows=[['统计周期',`近${period}天`],['指标','次数','使用医生数'],...MODULES.map(m=>[m.name,typeCount(events,m.id),countDoctors(events.filter(e=>e.type===m.id))]),['数字人观看',typeCount(events,'video'),countDoctors(events.filter(e=>e.type==='video'))]];const csv='\ufeff'+rows.map(row=>row.map(cell=>'"'+String(cell).replace(/"/g,'""')+'"').join(',')).join('\r\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download=`knowdrug-代表端-近${period}天.csv`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('统计报表已导出');}
 document.addEventListener('scroll',event=>{if(event.target.id!=='overview-charts'||overviewScrollFrame)return;overviewScrollFrame=requestAnimationFrame(()=>{overviewScrollFrame=0;const track=$('#overview-charts'),cards=$$('.overview-chart',track||document);if(!track||!cards.length)return;const step=cards.length>1?cards[1].offsetLeft-cards[0].offsetLeft:1;updateOverviewIndex(Math.round(track.scrollLeft/Math.max(1,step)));});},true);

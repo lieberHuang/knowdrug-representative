@@ -1,0 +1,104 @@
+#home-page .feed-floating-actions [hidden],
+.doctor-contact-card[hidden],
+.doctor-phone-error[hidden] { display: none; }
+
+.feed-progress { right: 74px; }
+.feed-actions > button:first-child {
+  background: #fff6ec;
+  color: #aa420c;
+  border: 2px solid #fff;
+  box-shadow: 0 3px 14px #0007;
+}
+.feed-actions .feed-rate {
+  position: absolute;
+  right: 18px;
+  bottom: 36px;
+  min-width: 49px;
+  height: 44px;
+  border: 1px solid #ffffffad;
+  border-radius: 22px;
+  background: #2f241dd9;
+  color: #fff;
+  pointer-events: auto;
+}
+.feed-rate select {
+  border: 0;
+  padding: 0 7px;
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  color: inherit;
+  border-radius: inherit;
+  font: 600 14px system-ui, sans-serif;
+  color-scheme: dark;
+  cursor: pointer;
+}
+.feed-actions .feed-guest-unlock { padding-inline: 8px; font-size: 11px; min-height: 44px; }
+.feed-filing {
+  position: absolute;
+  z-index: 3;
+  top: 74px;
+  right: 24px;
+  max-width: calc(100% - 48px);
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: #170e09ae;
+  color: #fff;
+  font-size: 11px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+.doctor-phone-form { display: grid; gap: 9px; }
+#modal-content .doctor-phone-form p { margin: 0 0 4px; }
+.doctor-phone-form label { color: #3d2d24; font-size: 14px; font-weight: 650; }
+.doctor-phone-form input {
+  min-height: 48px;
+  width: 100%;
+  padding: 0 12px;
+  border: 1px solid #e7cbb8;
+  border-radius: 12px;
+  background: #fff;
+  color: #35251e;
+  font-size: 16px;
+}
+.doctor-phone-form .primary-button, .doctor-feed-empty .primary-button { background: #b94105; }
+.doctor-phone-form .doctor-phone-error { color: #a72920; }
+.doctor-feed-empty .primary-button { margin-top: 14px; }
+.doctor-contact-card {
+  position: fixed;
+  z-index: 42;
+  right: max(15px, calc((100vw - 480px) / 2 + 15px));
+  bottom: calc(var(--safe-bottom) + 93px);
+  width: min(250px, calc(100% - 30px));
+  max-height: calc(var(--mobile-view-height, 100vh) - 165px);
+  overflow: auto;
+  padding: 12px 14px;
+  border: 1px solid #fff;
+  border-radius: 19px;
+  background: #fff8f1;
+  color: #38261e;
+  box-shadow: 0 10px 30px #321c1655;
+}
+.doctor-contact-card header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.doctor-contact-card h2 { font-size: 17px; }
+.doctor-contact-card .icon-btn { width: 44px; height: 44px; min-width: 44px; background: #ffede0; color: #963e13; }
+.doctor-contact-person { display: flex; align-items: center; gap: 10px; color: #38261e; margin: 4px 0 8px; }
+.doctor-contact-person img { width: 36px; height: 36px; object-fit: cover; border-radius: 50%; }
+.doctor-contact-qr { text-align: center; margin: 4px auto 0; }
+.doctor-contact-qr img {
+  display: block;
+  width: min(128px, 100%);
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: contain;
+  margin: 0 auto;
+  -webkit-touch-callout: default;
+  pointer-events: auto;
+}
+.doctor-contact-qr figcaption { margin-top: 4px; color: #725344; font-size: 12px; }
+.doctor-contact-link { min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 6px; color: #a34010; font-size: 13px; }
+.doctor-contact-link svg { width: 16px; height: 16px; }
+#modal.video-list-sheet { inset: auto 0 var(--mobile-offset, 0px); margin: 0 auto; }
+@media (max-width: 360px) { .feed-actions .feed-rate { right: 13px; } .feed-progress { right: 67px; } }
+@media (max-height: 600px) { .feed-actions .feed-rate { bottom: 30px; } .feed-filing { top: 66px; } }

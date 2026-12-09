@@ -2,7 +2,7 @@
 const RepWorkspace=(()=>{
  const e=RepLocal.escape;
  const authKey='direct-representative-session';
- let host, profile=null, activeRoute='home', libraryVideoId='', inviteVideoId='', videoFilter='all';
+ let host, profile=null, activeRoute='home', libraryVideoId='', inviteVideoId='', videoFilter='all', homeVideoPage=1;
  let query='', expertKey='drug', expertChats={drug:[],insurance:[],compliance:[]}, expertDrafts={drug:'',insurance:'',compliance:''};
  const chatControllers=new Map(), expertPending=new Set(), expertStreaming=new Map(), expertThinking=new Map();
  let chatEpoch=0;
@@ -21,26 +21,57 @@ const RepWorkspace=(()=>{
  const videoFallback=record=>record.clip.fallbackSrc||'';
  const videoPoster=record=>record.clip.poster;
  function videoReach(record){
-  const rows=new Map(), durations=new Map();
+  const invited=Object.values(SaishengDemo.read('invitations',{}))
+   .filter(invite=>invite.videoId===record.id&&invite.repId===profile.id&&invite.doctorId);
+  const rows=new Map(invited.map(({doctorId})=>[doctorId,{doctorId,plays:0,completions:0}]));
+  const durations=new Map(), playbacks=new Set();
   for(const event of demoEvents().filter(item=>item.videoId===record.id)){
    if(!['play','complete','watch'].includes(event.type))continue;
-   const row=rows.get(event.doctorId)||{doctorId:event.doctorId,stage:'open',plays:0,completions:0};
-   if(event.type==='play'){row.plays++;if(row.stage!=='complete')row.stage='play';}
-   if(event.type==='complete'){row.stage='complete';row.completions++;}
-   if(event.type==='watch'&&Number.isFinite(event.seconds))durations.set(event.playbackId,Math.max(durations.get(event.playbackId)||0,event.seconds));
+   const row=rows.get(event.doctorId)||{doctorId:event.doctorId,plays:0,completions:0};
+   if(event.type==='play'){row.plays++;if(event.playbackId)playbacks.add(event.playbackId);}
+   if(event.type==='complete')row.completions++;
+   if(event.type==='watch'&&event.playbackId&&Number.isFinite(event.seconds))durations.set(event.playbackId,Math.max(durations.get(event.playbackId)||0,event.seconds));
    rows.set(event.doctorId,row);
   }
   const doctors=[...rows.values()];
   const seconds=[...durations.values()].reduce((sum,value)=>sum+value,0);
-  return {doctors,plays:doctors.reduce((sum,row)=>sum+row.plays,0),completed:doctors.reduce((sum,row)=>sum+row.completions,0),average:durations.size?Math.round(seconds/durations.size):0};
+  return {doctors,plays:doctors.reduce((sum,row)=>sum+row.plays,0),completed:doctors.reduce((sum,row)=>sum+row.completions,0),average:playbacks.size?Math.round(seconds/playbacks.size):0};
  }
  function videoStatsMarkup(record){
   const stats=videoReach(record);
   return `<div class="rw-video-metrics"><div><strong>${stats.plays}</strong><span>播放次数</span></div><div><strong>${stats.completed}</strong><span>完播次数</span></div><div><strong>${stats.average} 秒</strong><span>平均播放时长</span></div></div>`;
  }
 
- function videoDoctorsMarkup(record){const stats=videoReach(record);return `<div class="rw-video-doctors">${stats.doctors.map(row=>{const doctor=host.doctors.find(item=>item.id===row.doctorId)||demoDoctors().find(item=>item.id===row.doctorId),status={complete:'已看完',play:'已播放',open:'已查看',invited:'未查看'}[row.stage];return `<div class="rw-video-doctor" data-video-doctor="${e(row.doctorId)}"><span class="doctor-avatar">${e(doctor?.name?.[0]||'医')}</span><div><strong>${e(doctor?.name||row.doctorId)}</strong><span>${e(doctorNote(row.doctorId)|| (doctor?.created?fullDate(doctor.created):''))}${row.plays?' · 播放 '+row.plays+' 次':''}</span></div><span class="rw-watch-status ${status==='未查看'?'pending':''}">${status}</span></div>`;}).join('')}</div>`;}
- function videoPreview(record){return `<video id="rw-library-video" class="rw-video rw-template-video" controls controlslist="nodownload" playsinline webkit-playsinline preload="auto" poster="${e(videoPoster(record))}" src="${e(videoSource(record))}" data-fallback-src="${e(videoFallback(record))}" aria-label="${e(videoTitle(record))}"></video>`;}
+ function videoDoctorsMarkup(record){
+  const accounts=new Map(demoDoctors().map(doctor=>[doctor.id,doctor]));
+  const viewers=videoReach(record).doctors;
+  if(!viewers.length)return '<p class="rw-empty">暂无邀请注册账号</p>';
+  return `<ul class="rw-viewer-list">${viewers.map(row=>{
+   const account=accounts.get(row.doctorId);
+   const created=account?.created;
+   return `<li data-video-doctor="${e(row.doctorId)}">
+    <div class="rw-viewer-heading"><strong>${e(account?.phone || account?.mobile || '手机号未提供')}</strong><span class="rw-watch-status ${row.completions?'':'pending'}">${row.completions?'已看完':'未看完'}</span></div>
+    <dl><div><dt>备注</dt><dd>${e(doctorNote(row.doctorId)||'—')}</dd></div><div><dt>注册时间</dt><dd>${created?`<time datetime="${e(created)}">${fullDate(created)}</time>`:'—'}</dd></div><div><dt>播放次数</dt><dd>${row.plays} 次</dd></div></dl>
+   </li>`;
+  }).join('')}</ul>`;
+ }
+ function videoPreview(record){
+  return `<video id="rw-library-video" class="rw-video rw-template-video" controls controlslist="nodownload" playsinline preload="metadata" poster="${e(videoPoster(record))}" src="${e(videoSource(record))}" data-fallback-src="${e(videoFallback(record))}" aria-label="${e(videoTitle(record))}"></video>
+   <div class="rw-player-options">
+    <label>倍速 <select id="rw-playback-rate" class="rw-input">${[0.5,1,1.25,1.5,2].map(rate=>`<option value="${rate}" ${rate===1?'selected':''}>${rate}×</option>`).join('')}</select></label>
+    <label>音量 <input id="rw-playback-volume" type="range" min="0" max="1" step="0.05" value="1"></label>
+    <button type="button" class="text-btn" data-rw="video-fullscreen">全屏</button>
+   </div>`;
+ }
+ function richScript(script){
+  const text=String(script||'').trim();
+  const inline=line=>e(line).replace(/\*\*([^*\n]+)\*\*/g,'<strong>$1</strong>');
+  return text.split(/\r?\n\s*\r?\n/).filter(Boolean).map(block=>{
+   const lines=block.split(/\r?\n/);
+   if(lines.every(line=>/^[-*] /.test(line)))return `<ul>${lines.map(line=>`<li>${inline(line.slice(2))}</li>`).join('')}</ul>`;
+   return `<p>${lines.map(inline).join('<br>')}</p>`;
+  }).join('');
+ }
  function videoCardStats(record){
   const stats=videoReach(record);
   return `<div class="rw-video-card-stats" aria-label="播放情况">
@@ -55,7 +86,7 @@ const RepWorkspace=(()=>{
    <img src="${e(videoPoster(record))}" alt="" loading="lazy">
    <span class="rw-video-row-copy">
     <strong>${e(title)}</strong>
-    <span class="rw-video-row-meta"><time datetime="${e(record.at)}">${fullDate(record.at)}</time><b class="rw-video-kind">${e(videoTag(record))}</b>${inLibrary?'<b class="rw-video-status">已下发</b>':''}</span>
+    <span class="rw-video-row-meta"><time datetime="${e(record.at)}">${fullDate(record.at)}</time><b class="rw-video-kind">${e(videoTag(record))}</b>${inLibrary?'<b class="rw-video-status">已生成</b>':''}</span>
     ${inLibrary?`<span class="rw-video-row-brief">${e(record.description||title)}</span>`:''}
    </span>
    ${inLibrary?'<span class="rw-row-chevron" aria-hidden="true">›</span>':''}
@@ -63,18 +94,29 @@ const RepWorkspace=(()=>{
  }
  function homeVideos(){
   const list=orderedVideos();
-  const cards=list.map(record=>`<article class="rw-video-list-item rw-home-video-card">
+  const pageSize=5,totalPages=Math.max(1,Math.ceil(list.length/pageSize));
+  homeVideoPage=Math.min(homeVideoPage,totalPages);
+  const start=(homeVideoPage-1)*pageSize;
+  const cards=list.slice(start,start+pageSize).map(record=>`<article class="rw-video-list-item rw-home-video-card">
    ${videoCardHeading(record)}
    <button type="button" class="rw-home-share" data-rw-share-video="${e(record.id)}" aria-label="分享${e(videoTitle(record))}"><svg aria-hidden="true"><use href="#i-share"/></svg><span>分享</span></button>
   </article>`).join('');
   return `<section class="rw-home-videos" aria-labelledby="rw-home-videos-title">
    <div class="section-head"><h2 id="rw-home-videos-title">我的视频</h2></div>
    ${cards?`<div class="rw-video-list">${cards}</div>`:`<div class="panel rw-home-video-empty"><p>暂无已下发的视频</p></div>`}
+   ${totalPages>1?`<nav class="rw-home-pagination" aria-label="视频列表分页"><button type="button" class="secondary-button" data-home-video-page="${homeVideoPage-1}" ${homeVideoPage===1?'disabled':''}>上一页</button><span aria-live="polite">第 ${homeVideoPage} / ${totalPages} 页</span><button type="button" class="secondary-button" data-home-video-page="${homeVideoPage+1}" ${homeVideoPage===totalPages?'disabled':''}>下一页</button></nav>`:''}
   </section>`;
  }
  function videoDetail(){
   const current=selectedVideo();if(!current)return `<section class="panel rw-card"><h2>视频不存在</h2>${button('avatar','返回我的数字人')}</section>`;
-  return `<section class="panel rw-card rw-library-card rw-video-detail-media">${videoPreview(current)}<div class="rw-video-detail-heading"><span class="rw-video-kind">${e(videoTag(current))}</span><span class="rw-video-status">已下发</span></div><h2 class="rw-library-title">${e(videoTitle(current))}</h2><time class="rw-library-time" datetime="${e(current.at)}">下发时间 ${fullDate(current.at)}</time>${current.description?`<p class="rw-welcome-caption">${e(current.description)}</p>`:''}</section>
+  return `<section class="panel rw-card rw-library-card rw-video-detail-media">
+    ${videoPreview(current)}
+    ${current.type==='interaction'?`<p class="rw-video-filing">备案号：${e(current.filingNumber||'待配置')}</p>`:''}
+    <div class="rw-video-detail-heading"><span class="rw-video-kind">${e(videoTag(current))}</span><span class="rw-video-status">已生成</span></div>
+    <h2 class="rw-library-title">${e(videoTitle(current))}</h2>
+    <time class="rw-library-time" datetime="${e(current.at)}">创建时间 ${fullDate(current.at)}</time>
+    ${current.description?`<div class="rw-video-script"><h3>剧本</h3>${richScript(current.description)}</div>`:''}
+   </section>
    <section class="panel rw-card rw-video-detail-reach"><div class="rw-heading"><h3>医生查看情况</h3><button class="text-btn" data-rw="sync">刷新</button></div><div id="rw-library-stats">${videoStatsMarkup(current)}</div><div id="rw-library-doctors">${videoDoctorsMarkup(current)}</div></section><div class="rw-video-invite-dock">${button('video-invite','邀请医生')}</div>`;
  }
  function agreements(){
@@ -109,41 +151,112 @@ const RepWorkspace=(()=>{
 
  function digitalVideos(){
   const list=orderedVideos();
-  const filtered=list.filter(item=>videoFilter==='all'||videoTag(item)===videoFilter);
-  const cards=filtered.map(record=>`<article class="rw-video-list-item" data-video-id="${e(record.id)}">${videoCardHeading(record,true)}${videoCardStats(record)}</article>`).join('');
+  const pending=VideoDesk.requests(profile.id).filter(record=>['submitted','generating','reviewing'].includes(record.status));
+  const filtered=[...list,...pending].filter(item=>videoFilter==='all'||videoTag(item)===videoFilter)
+   .sort((a,b)=>(b.at||b.submittedAt).localeCompare(a.at||a.submittedAt));
+  const cards=filtered.map(record=>{
+   if(record.clip)return `<article class="rw-video-list-item" data-video-id="${e(record.id)}">${videoCardHeading(record,true)}${videoCardStats(record)}</article>`;
+   const poster=VideoDesk.gallery.find(clip=>clip.id===record.clipId)?.poster;
+   return `<article class="rw-video-list-item rw-pending-video"><div class="rw-video-row">
+    ${poster?`<img src="${e(poster)}" alt="" loading="lazy">`:''}
+    <div class="rw-video-row-copy"><strong>${e(record.title)}</strong>
+    <div class="rw-video-row-meta"><time datetime="${e(record.submittedAt)}">${fullDate(record.submittedAt)}</time><b class="rw-video-kind">${videoTag(record)}</b><b class="rw-video-status is-pending">生成中</b></div>
+    <span class="rw-video-row-brief">${e(record.description)}</span></div></div></article>`;
+  }).join('');
   const filters=['all','单人视频','情景互动'];
-  return `<section class="panel rw-card rw-video-list-card"><div class="rw-heading"><h3>已下发视频</h3><span class="rw-list-count">${list.length} 条</span></div>
+  return `<section class="panel rw-card rw-video-list-card"><div class="rw-heading"><h3>视频列表</h3><span class="rw-list-count">${list.length+pending.length} 条</span></div>
    <div class="rw-video-filters" role="group" aria-label="视频类型">${filters.map(type=>`<button type="button" data-rw-filter="${e(type)}" class="${videoFilter===type?'active':''}" aria-pressed="${videoFilter===type}">${type==='all'?'全部':e(type)}</button>`).join('')}</div>
-   <div class="rw-video-list">${cards||'<p class="rw-list-empty">暂无符合条件的已下发视频</p>'}</div>
+   <div class="rw-video-list">${cards||'<p class="rw-list-empty">暂无符合条件的视频</p>'}</div>
   </section>`;
  }
  function avatar(){
-  return `<section class="rw-avatar-summary" aria-label="数字人形象"><img src="${e(profile.photo)}" alt="${e(profile.name)}的数字人形象"><div><h2>${e(profile.name)}</h2><span>${orderedVideos().length?'数字人视频已就绪':'等待后台下发视频'}</span></div></section>${digitalVideos()}`;
+  if(!profile.modeled)return `<section class="rw-avatar-onboard"><div class="rw-onboard-portrait"><img src="assets/avatar-empty.svg" alt=""></div><h2>创建我的数字人</h2>${button('modeling','开始建模')}</section>`;
+  const hasVideos=orderedVideos().length||VideoDesk.requests(profile.id).some(request=>request.status!=='rejected');
+  return `<section class="rw-avatar-summary" aria-label="数字人形象"><img src="${e(profile.photo)}" alt="${e(profile.name)}的数字人形象"><div><h2>${e(profile.name)}</h2><span>数字人已建模</span></div></section>
+   <section class="panel rw-card rw-create-video-card"><h3>创建新视频</h3>${button('scripts','选择话术')}</section>
+   ${hasVideos?digitalVideos():`<section class="panel rw-card rw-video-empty-state"><img src="assets/avatar-empty.svg" alt=""><h3>暂无生成视频</h3></section>`}`;
+ }
+ function scripts(){
+  if(!profile.modeled)return avatar();
+  const quota=VideoDesk.quota(profile.id);
+  return `<section class="panel rw-card rw-script-choices">${VideoDesk.gallery.map(clip=>`
+   <button type="button" class="rw-link-row" data-rw-request="${e(clip.id)}" ${quota[clip.type]?'':'disabled'}>
+    <span><strong>${e(clip.title)}</strong><small>${videoTag(clip)} · ${quota[clip.type]?'可提交申请':'额度已用完'}</small></span><b aria-hidden="true">›</b>
+   </button>`).join('')}</section>`;
+ }
+ function generationRecords(){
+  const requests=VideoDesk.requests(profile.id);
+  if(!requests.length)return '<div class="rw-empty">暂无生成申请记录</div>';
+  return `<ul class="panel rw-card rw-account-list" aria-label="生成申请记录">${requests.map(request=>`
+   <li class="rw-generation-record"><div><h3>${e(request.video?.title||request.title)}</h3><p>${videoTag(request)} · <time datetime="${e(request.submittedAt)}">${fullDate(request.submittedAt)}</time></p></div>
+    <span class="rw-generation-status" data-status="${request.status==='published'?'generated':e(request.status)}">${VideoDesk.statusLabels[request.status]}</span></li>`).join('')}</ul>`;
  }
  function openInvitation(videoId){
   const record=videoId?orderedVideos().find(item=>item.id===videoId):selectedVideo();
   if(!record){host.toast('暂无可分享的视频');return;}
   inviteVideoId=record.id;
   document.getElementById('rw-library-video')?.pause();
-  host.modal('邀请医生',`<div class="rw-invite-video rw-invite-preview"><img src="${e(videoPoster(record))}" alt=""><div><strong>${e(record.title)}</strong><time>${fullDate(record.at)}</time></div></div><div class="rw-invite-share-actions">${button('share-doctor','分享给医生')}${button('copy-invite','复制邀请链接',true)}</div>`);
+  host.modal('邀请医生',`<div class="rw-invite-video rw-invite-preview"><img src="${e(videoPoster(record))}" alt=""><div><strong>${e(record.title)}</strong><time>${fullDate(record.at)}</time></div></div><div class="rw-invite-share-actions">${button('share-doctor','分享')}${button('copy-invite','复制链接',true)}</div>`);
  }
- async function shareWithDoctor(record, shouldShare){
-  if(!record||!profile){host.toast('暂无可分享的视频');return;}
+ function newInvitation(record){
   const token=SaishengDemo.uid();
   SaishengDemo.update('invitations',{},items=>({...items,[token]:{repId:profile.id,videoId:record.id,created:new Date().toISOString()}}));
+  return token;
+ }
+ function invitationURL(token){
   const url=new URL('../knowdrug-doctor/',location.href);
   url.searchParams.set('invite',token);
-  if(shouldShare&&typeof navigator.share==='function'){
-   try{await navigator.share({title:record.title,url:url.href});host.closeThen(()=>{});return;}
-   catch(error){if(error.name==='AbortError')return;}
+  return url.href;
+ }
+ async function copyInvitation(token){
+  await navigator.clipboard.writeText(invitationURL(token));
+  host.toast('链接已复制');
+ }
+ function inviteNote(token, simulated=false){
+  host.modal('补充备注',`<form id="rw-invite-note">
+   <label class="rw-label" for="rw-invite-note-input">备注（选填，最多 12 字）</label>
+   <input class="rw-input" id="rw-invite-note-input" name="note" maxlength="12" placeholder="例如：心内科">
+   <input type="hidden" name="token" value="${e(token)}">
+   ${simulated?`<button type="button" class="text-btn" data-copy-shared-invite="${e(token)}">复制此次邀请链接</button><textarea class="rw-input" aria-label="此次邀请链接" rows="2" readonly hidden>${e(invitationURL(token))}</textarea>`:''}
+   <div class="rw-invite-share-actions">${button('skip-invite-note','跳过',true)}<button type="submit" class="primary-button">保存备注</button></div>
+  </form>`);
+ }
+ function simulateShare(record){
+  host.modal('模拟微信分享',`<div class="rw-invite-video"><img src="${e(videoPoster(record))}" alt=""><strong>${e(record.title)}</strong></div>
+   <p>模拟选择联系人并发送视频卡片。</p><div class="rw-invite-share-actions">${button('back-invitation','取消',true)}${button('simulate-send','发送给演示联系人')}</div>`);
+ }
+ async function copyVideoInvite(record){
+  if(!record||!profile){host.toast('暂无可分享的视频');return;}
+  const token=newInvitation(record);
+  try{await copyInvitation(token);}
+  catch{host.modal('复制邀请链接',`<textarea class="rw-input" aria-label="邀请链接" rows="5" readonly>${e(invitationURL(token))}</textarea>`);}
+ }
+ function saveInviteNote(form){
+  const {token,note}=form.elements, text=note.value.trim();
+  if([...text].length>12){host.toast('备注最多 12 字');return;}
+  const invitation=SaishengDemo.read('invitations',{})[token.value];
+  if(!invitation||invitation.repId!==profile?.id)return;
+  if(text){
+   SaishengDemo.update('invitations',{},links=>({...links,[token.value]:{...links[token.value],note:text}}));
+   if(invitation.doctorId){
+    SaishengDemo.update('notes',{},notes=>({...notes,[profile.id]:{...notes[profile.id],[invitation.doctorId]:text}}));
+   }
   }
-  try{await navigator.clipboard.writeText(url.href);host.toast('链接已复制');}
-  catch{host.modal('复制邀请链接',`<textarea class="rw-input" aria-label="邀请链接" rows="5" readonly>${e(url.href)}</textarea>`);}
+  host.closeThen(()=>{if(text)host.toast('备注已保存');});
  }
  function myMarkup(){
   if(!profile)return '';
+  const quota=VideoDesk.quota(profile.id);
   return `<div class="rw-my-profile"><img src="${e(profile.photo)}" alt=""><div><h3>${e(profile.name)}</h3><span>${e(profile.id)}</span></div></div>
+    <section class="rw-my-quota" aria-labelledby="rw-my-quota-title">
+     <h3 id="rw-my-quota-title">当前额度</h3>
+     <div class="rw-my-quota-grid">
+      <div><h4>口播视频</h4><p>当月剩余 <strong>${quota.narration}</strong> 条</p></div>
+      <div><h4>情景互动</h4><p>当前剩余 <strong>${quota.interaction}</strong> 条</p></div>
+     </div>
+    </section>
     <div class="rw-my-menu">
+     <button type="button" class="rw-link-row" data-rw="generation-records"><span>生成记录查看</span><b aria-hidden="true">›</b></button>
      <button type="button" class="rw-link-row" data-rw="phone-login"><span>切换绑定账号</span><b aria-hidden="true">›</b></button>
      <button type="button" class="rw-link-row" data-rw="agreements"><span>用户协议</span><b aria-hidden="true">›</b></button>
     </div>
@@ -305,7 +418,7 @@ const RepWorkspace=(()=>{
   for(const state of expertThinking.values())clearTimeout(state.timer);
   chatControllers.clear();expertThinking.clear();expertPending.clear();expertStreaming.clear();
   query='';expertKey='drug';expertChats={drug:[],insurance:[],compliance:[]};expertDrafts={drug:'',insurance:'',compliance:''};
-  videoFilter='all';libraryVideoId='';inviteVideoId='';
+  videoFilter='all';libraryVideoId='';inviteVideoId='';homeVideoPage=1;
  }
  function logout(){
   resetAccountView();
@@ -329,13 +442,45 @@ const RepWorkspace=(()=>{
    if(!target)return;
    if(target.dataset.rw==='phone-login'){openPhoneLogin();return;}
    if(!profile)return;
-   const {rw, rwSelect, rwFilter, rwShareVideo, rwExpert, rwQuestion, rwFollowup, rwRetry}=target.dataset;
+   const {rw, rwSelect, rwFilter, rwShareVideo, rwExpert, rwQuestion, rwFollowup, rwRetry, rwRequest}=target.dataset;
    const record=id=>orderedVideos().find(item=>item.id===id);
+   if(target.dataset.homeVideoPage){homeVideoPage=Number(target.dataset.homeVideoPage);refresh();return;}
+   if(rwRequest){
+    try{VideoDesk.requestVideo(profile.id,rwRequest);host.go('generationRecords');host.toast('生成申请已提交');}catch(err){error(err);}
+    return;
+   }
+   if(rw==='scripts'||rw==='modeling'){host.go(rw);return;}
+   if(rw==='generation-records'){host.closeThen(()=>host.go('generationRecords'));return;}
    if(rwSelect){host.go('videoDetail',{id:rwSelect});return;}
    if(rwFilter){videoFilter=rwFilter;refresh();return;}
-   if(rwShareVideo){shareWithDoctor(record(rwShareVideo),true).catch(error);return;}
+   if(rwShareVideo){openInvitation(rwShareVideo);return;}
    if(rw==='video-invite'){openInvitation();return;}
-   if(rw==='share-doctor'||rw==='copy-invite'){shareWithDoctor(record(inviteVideoId),rw==='share-doctor').catch(error);return;}
+   if(rw==='share-doctor'){
+    const video=record(inviteVideoId);
+    if(video)simulateShare(video);
+    return;
+   }
+   if(rw==='copy-invite'){copyVideoInvite(record(inviteVideoId)).catch(error);return;}
+   if(rw==='back-invitation'){openInvitation(inviteVideoId);return;}
+   if(rw==='simulate-send'){
+    const video=record(inviteVideoId);
+    if(video){try{inviteNote(newInvitation(video),true);}catch(err){error(err);}}
+    return;
+   }
+   if(target.dataset.copySharedInvite){
+    copyInvitation(target.dataset.copySharedInvite).catch(()=>{
+     const field=target.form.querySelector('textarea');field.hidden=false;field.select();
+    });
+    return;
+   }
+   if(rw==='skip-invite-note'){host.closeThen(()=>{});return;}
+   if(rw==='video-fullscreen'){
+    const video=document.getElementById('rw-library-video');
+    if(video?.requestFullscreen)video.requestFullscreen().catch(error);
+    else if(video?.webkitEnterFullscreen)video.webkitEnterFullscreen();
+    else host.toast('当前浏览器不支持视频全屏');
+    return;
+   }
    if(rw==='sync'){updateVideoStats();host.toast('播放情况已刷新');return;}
    if(rw==='agreements'){host.closeThen(()=>host.go('agreements'));return;}
    if(rw==='logout'){logout();return;}
@@ -358,13 +503,23 @@ const RepWorkspace=(()=>{
    }
   });
   document.addEventListener('input',event=>{
+   if(event.target.id==='rw-playback-volume'){
+    const video=document.getElementById('rw-library-video');
+    if(video){video.volume=Number(event.target.value);video.muted=video.volume===0;}
+   }
    if(event.target.id==='rw-query'){query=event.target.value;expertDrafts[expertKey]=query;}
   });
+  document.addEventListener('change',event=>{
+   if(event.target.id==='rw-playback-rate')document.getElementById('rw-library-video').playbackRate=Number(event.target.value);
+  });
   document.addEventListener('submit',event=>{
+   if(event.target.id==='rw-invite-note'){event.preventDefault();try{saveInviteNote(event.target);}catch(err){error(err);}return;}
    if(event.target.id==='rw-chat-form'){event.preventDefault();askKnowledge(document.getElementById('rw-query').value);}
   });
-  SaishengDemo.watch(['published-videos','events','notes','doctors','employment','representatives'],()=>{
+  SaishengDemo.watch(['published-videos','video-requests','video-quota','events','notes','doctors','employment','representatives'],()=>{
    if(!profile){loadOptions();return;}
+   const updated=VideoDesk.representatives()[profile.id];
+   if(updated){profile=updated;host.updateProfile(profile);}
    if(activeRoute==='videoDetail'){updateVideoStats();return;}
    if(activeRoute!=='knowledge'&&!document.querySelector('dialog[open]'))refresh();
   });
@@ -379,6 +534,9 @@ const RepWorkspace=(()=>{
   document.body.classList.toggle('rw-avatar-has-video',route==='avatar'&&orderedVideos().length>0);
   if(!profile)return '';
   if(route==='avatar')return avatar();
+  if(route==='modeling')return '';
+  if(route==='scripts')return scripts();
+  if(route==='generationRecords')return generationRecords();
   if(route==='videoDetail'){libraryVideoId=params.id;return videoDetail();}
   if(route==='knowledge')return knowledge();
   if(route==='agreements')return agreements();
