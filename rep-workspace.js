@@ -9,6 +9,8 @@ const RepWorkspace=(()=>{
  let chatEpoch=0;
 
  const fullDate=at=>new Date(at).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false});
+ const shortDate=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'});
+ const glyph=name=>`<svg aria-hidden="true"><use href="#i-${name}"/></svg>`;
  const button=(action,text,secondary=false)=>`<button type="button" class="${secondary?'secondary-button':'primary-button'}" data-rw="${action}">${text}</button>`;
  const currentRepId=()=>profile?.id||'';
  const demoEvents=()=>currentRepId()?SaishengDemo.read('events',[]).filter(event=>event.repId===currentRepId()):[];
@@ -87,10 +89,10 @@ const RepWorkspace=(()=>{
    <img src="${e(videoPoster(record))}" alt="" loading="lazy">
    <span class="rw-video-row-copy">
     <strong>${e(title)}</strong>
-    <span class="rw-video-row-meta"><time datetime="${e(record.at)}">${fullDate(record.at)}</time><b class="rw-video-kind">${e(videoTag(record))}</b>${inLibrary?'<b class="rw-video-status">已生成</b>':''}</span>
+    <span class="rw-video-row-meta"><time datetime="${e(record.at)}">${inLibrary?fullDate(record.at):shortDate.format(new Date(record.at))}</time><b class="rw-video-kind">${e(videoTag(record))}</b>${inLibrary?'<b class="rw-video-status">已下发</b>':''}</span>
     ${inLibrary?`<span class="rw-video-row-brief">${e(record.description||title)}</span>`:''}
    </span>
-   ${inLibrary?'<span class="rw-row-chevron" aria-hidden="true">›</span>':''}
+   ${inLibrary?`<span class="rw-row-chevron" aria-hidden="true">${glyph('chevron')}</span>`:''}
   </button>`;
  }
  function homeVideos(){
@@ -100,7 +102,7 @@ const RepWorkspace=(()=>{
   const start=(homeVideoPage-1)*pageSize;
   const cards=list.slice(start,start+pageSize).map(record=>`<article class="rw-video-list-item rw-home-video-card">
    ${videoCardHeading(record)}
-   <button type="button" class="rw-home-share" data-rw-share-video="${e(record.id)}" aria-label="分享${e(videoTitle(record))}"><svg aria-hidden="true"><use href="#i-share"/></svg><span>分享</span></button>
+   <button type="button" class="rw-home-share" data-rw-share-video="${e(record.id)}" aria-label="分享${e(videoTitle(record))}">立即分享</button>
   </article>`).join('');
   return `<section class="rw-home-videos" aria-labelledby="rw-home-videos-title">
    <div class="section-head"><h2 id="rw-home-videos-title">我的视频</h2></div>
@@ -113,10 +115,9 @@ const RepWorkspace=(()=>{
   return `<section class="panel rw-card rw-library-card rw-video-detail-media">
     ${videoPreview(current)}
     ${current.type==='interaction'?`<p class="rw-video-filing">备案号：${e(current.filingNumber||'待配置')}</p>`:''}
-    <div class="rw-video-detail-heading"><span class="rw-video-kind">${e(videoTag(current))}</span><span class="rw-video-status">已生成</span></div>
     <h2 class="rw-library-title">${e(videoTitle(current))}</h2>
-    <time class="rw-library-time" datetime="${e(current.at)}">创建时间 ${fullDate(current.at)}</time>
-    ${current.description?`<div class="rw-video-script"><h3>剧本</h3>${richScript(current.description)}</div>`:''}
+    <div class="rw-video-detail-heading"><time class="rw-library-time" datetime="${e(current.at)}">下发时间 ${fullDate(current.at)}</time><span class="rw-video-kind">${e(videoTag(current))}</span><span class="rw-video-status">已下发</span></div>
+    ${current.description?`<div class="rw-video-script" aria-label="剧本">${richScript(current.description)}</div>`:''}
    </section>
    <section class="panel rw-card rw-video-detail-reach"><div class="rw-heading"><h3>医生查看情况</h3><button class="text-btn" data-rw="sync">刷新</button></div><div id="rw-library-stats">${videoStatsMarkup(current)}</div><div id="rw-library-doctors">${videoDoctorsMarkup(current)}</div></section><div class="rw-video-invite-dock">${button('video-invite','邀请医生')}</div>`;
  }
@@ -140,10 +141,10 @@ const RepWorkspace=(()=>{
  };
  function followUpQuestions(question,key){const related=key==='drug'&&/指南|研究|文献/.test(question)?['阅读研究时如何核对适用人群？','如何记录指南资料的来源？','不同研究结论不一致时如何梳理？']:EXPERTS[key].followUps;return [...new Set([...related,...EXPERTS[key].questions])].filter(text=>text!==question).slice(0,3);}
 
- function expertSelector(){return `<section class="rw-expert-selector" aria-labelledby="rw-expert-label"><h3 id="rw-expert-label">专家选择</h3><div class="rw-expert-options" role="group" aria-label="专家选择">${Object.entries(EXPERTS).map(([key,expert])=>`<button type="button" data-rw-expert="${key}" class="${key===expertKey?'active':''}" aria-pressed="${key===expertKey}">${expert.name}</button>`).join('')}</div></section>`;}
+ function expertSelector(){return `<section class="rw-expert-selector" aria-labelledby="rw-expert-label"><h3 id="rw-expert-label" class="sr-only">专家选择</h3><div class="rw-expert-options" role="group" aria-label="专家选择">${Object.entries(EXPERTS).map(([key,expert])=>`<button type="button" data-rw-expert="${key}" class="${key===expertKey?'active':''}" aria-pressed="${key===expertKey}">${expert.name}</button>`).join('')}</div></section>`;}
  function thinkingMarkup(step,avatar){return `<article class="kd-thinking-card" role="status" aria-live="polite"><div class="kd-thinking-head"><img src="${e(avatar)}" alt="数字人助手"><strong>正在查询</strong></div><div class="kd-thinking-steps">${['正在识别意图','正在查询专属数据库'].map((label,index)=>`<div class="kd-thinking-step ${index<step?'is-done':index===step?'is-active':''}" ${index===step?'aria-current="step"':''}><span class="kd-thinking-icon" aria-hidden="true"></span><span>${label}</span></div>`).join('')}</div></article>`;}
  function streamMarkup(key,expert){const draft=expertStreaming.get(key),thinking=thinkingMarkup(expertThinking.get(key)?.step||0,profile?.photo||'assets/representative.jpg');if(!draft?.text)return thinking;return thinking+`<div class="rw-chat-message assistant rw-chat-streaming"><img src="${e(profile?.photo||'assets/representative.jpg')}" alt="数字人助手"><div class="rw-chat-answer"><span class="rw-answer-expert">${expert.name}</span><p id="rw-stream-body">${e(draft.text)}</p><span class="rw-stream-status">正在生成<span aria-hidden="true">▍</span></span></div></div>`;}
- function knowledge(){const expert=EXPERTS[expertKey],messages=expertChats[expertKey],pending=expertPending.has(expertKey);let lastQuestion='';return `<section class="rw-agent"><header class="rw-agent-heading"><img src="${e(profile?.photo||'assets/representative.jpg')}" alt="数字人助手"><h2>日达仙</h2><button type="button" class="rw-new-chat" data-rw="new-chat" aria-label="新建问答">＋</button></header>${messages.length?'':`<div class="rw-agent-welcome"><h3>问问${expert.name}</h3><div class="rw-question-list">${expert.questions.map((q,i)=>`<button data-rw-question="${i}" data-question-expert="${expertKey}">${e(q)}<span>›</span></button>`).join('')}</div></div>`}<div class="rw-chat-messages" aria-live="polite">${messages.map((message,i)=>{if(message.role==='error')return `<div class="rw-chat-error" role="status"><p>${e(message.text)}</p><button class="text-btn" data-rw-retry="${i}">重新回答</button></div>`;if(message.role==='user'){lastQuestion=message.text;return `<div class="rw-chat-message user"><div>${e(message.text)}</div></div>`;}const related=Array.isArray(message.followUps)&&message.followUps.length===3?message.followUps:followUpQuestions(lastQuestion,expertKey);return `<div class="rw-chat-message assistant"><img src="${e(profile?.photo||'assets/representative.jpg')}" alt="数字人助手"><div class="rw-chat-answer"><span class="rw-answer-expert">${expert.name}</span><h3>${e(message.answer.title)}</h3><p>${e(message.answer.body)}</p>${message.answer.sources?.length?`<div class="rw-chat-sources">${message.answer.sources.map((source,index)=>`<span>[${index+1}] ${e(source.name)} · 第 ${source.section} 段</span>`).join('')}</div>`:''}<div class="rw-answer-tools"><button class="text-btn" data-rw-answer-copy="${i}">复制回答</button></div><div class="rw-followup"><h4>猜你想问</h4>${related.map((question,index)=>`<button type="button" data-rw-followup="${index}" data-answer-index="${i}" data-question-expert="${expertKey}">${e(question)}<span>›</span></button>`).join('')}</div></div></div>`;}).join('')}${pending?streamMarkup(expertKey,expert):''}</div></section><div class="rw-chat-composer">${expertSelector()}<form id="rw-chat-form"><label class="sr-only" for="rw-query">${expert.name}问题</label><textarea id="rw-query" rows="2" maxlength="1000" placeholder="向${expert.name}提问" enterkeyhint="enter">${e(query)}</textarea><div><button class="rw-chat-send" type="submit" ${pending?'disabled':''}>发送</button></div></form></div>`;}
+ function knowledge(){const expert=EXPERTS[expertKey],messages=expertChats[expertKey],pending=expertPending.has(expertKey);let lastQuestion='';return `<section class="rw-agent">${messages.length?'':`<div class="rw-agent-welcome"><h3>猜你想问</h3><div class="rw-question-list">${expert.questions.map((q,i)=>`<button data-rw-question="${i}" data-question-expert="${expertKey}"><i aria-hidden="true">#</i><span>${e(q)}</span>${glyph('chevron')}</button>`).join('')}</div></div>`}<div class="rw-chat-messages" aria-live="polite">${messages.map((message,i)=>{if(message.role==='error')return `<div class="rw-chat-error" role="status"><p>${e(message.text)}</p><button class="text-btn" data-rw-retry="${i}">重新回答</button></div>`;if(message.role==='user'){lastQuestion=message.text;return `<div class="rw-chat-message user"><div>${e(message.text)}</div></div>`;}const related=Array.isArray(message.followUps)&&message.followUps.length===3?message.followUps:followUpQuestions(lastQuestion,expertKey);return `<div class="rw-chat-message assistant"><img src="${e(profile?.photo||'assets/representative.jpg')}" alt="数字人助手"><div class="rw-chat-answer"><span class="rw-answer-expert">${expert.name}</span><h3>${e(message.answer.title)}</h3><p>${e(message.answer.body)}</p>${message.answer.sources?.length?`<div class="rw-chat-sources">${message.answer.sources.map((source,index)=>`<span>[${index+1}] ${e(source.name)} · 第 ${source.section} 段</span>`).join('')}</div>`:''}<div class="rw-answer-tools"><button class="text-btn" data-rw-answer-copy="${i}">复制回答</button></div><div class="rw-followup"><h4>猜你想问</h4>${related.map((question,index)=>`<button type="button" data-rw-followup="${index}" data-answer-index="${i}" data-question-expert="${expertKey}">${e(question)}<span>›</span></button>`).join('')}</div></div></div>`;}).join('')}${pending?streamMarkup(expertKey,expert):''}</div></section><div class="rw-chat-composer">${expertSelector()}<form id="rw-chat-form"><label class="sr-only" for="rw-query">${expert.name}问题</label><textarea id="rw-query" rows="2" maxlength="1000" placeholder="向${expert.name}提问" enterkeyhint="enter">${e(query)}</textarea><div><button class="rw-chat-send" type="submit" aria-label="发送问题" ${pending?'disabled':''}>${glyph('send')}</button></div></form></div>`;}
 
 
  async function persistKnowledge(){await RepLocal.put({id:'knowledge-chat:'+profile.id,activeExpert:expertKey,conversations:expertChats});}
@@ -165,16 +166,16 @@ const RepWorkspace=(()=>{
     <span class="rw-video-row-brief">${e(record.description)}</span></div></div></article>`;
   }).join('');
   const filters=['all','单人视频','情景互动'];
-  return `<section class="panel rw-card rw-video-list-card"><div class="rw-heading"><h3>视频列表</h3><span class="rw-list-count">${list.length+pending.length} 条</span></div>
+  return `<section class="panel rw-card rw-video-list-card"><div class="rw-heading"><h3>${pending.length?'视频列表':'已下发视频'}</h3><span class="rw-list-count">${list.length+pending.length} 条</span></div>
    <div class="rw-video-filters" role="group" aria-label="视频类型">${filters.map(type=>`<button type="button" data-rw-filter="${e(type)}" class="${videoFilter===type?'active':''}" aria-pressed="${videoFilter===type}">${type==='all'?'全部':e(type)}</button>`).join('')}</div>
    <div class="rw-video-list">${cards||'<p class="rw-list-empty">暂无符合条件的视频</p>'}</div>
   </section>`;
  }
  function avatar(){
   if(!profile.modeled)return `<section class="rw-avatar-onboard"><div class="rw-onboard-portrait"><img src="assets/avatar-empty.svg" alt=""></div><h2>创建我的数字人</h2>${button('modeling','开始建模')}</section>`;
-  const hasVideos=orderedVideos().length||VideoDesk.requests(profile.id).some(request=>request.status!=='rejected');
-  return `<section class="rw-avatar-summary" aria-label="数字人形象"><img src="${e(profile.photo)}" alt="${e(profile.name)}的数字人形象"><div><h2>${e(profile.name)}</h2><span>数字人已建模</span></div></section>
-   <section class="panel rw-card rw-create-video-card"><h3>创建新视频</h3>${button('scripts','选择话术')}</section>
+  const hasPublishedVideos=orderedVideos().length>0;
+  const hasVideos=hasPublishedVideos||VideoDesk.requests(profile.id).some(request=>request.status!=='rejected');
+  return `<section class="rw-avatar-summary" aria-label="数字人形象"><img src="${e(profile.photo)}" alt="${e(profile.name)}的数字人形象"><div><h2>${e(profile.name)}</h2><span>${hasPublishedVideos?'数字人视频已就绪':'数字人已建模'}</span></div>${button('scripts','创建新视频',true)}</section>
    ${hasVideos?digitalVideos():`<section class="panel rw-card rw-video-empty-state"><img src="assets/avatar-empty.svg" alt=""><h3>暂无生成视频</h3></section>`}`;
  }
  function scripts(){
@@ -248,20 +249,16 @@ const RepWorkspace=(()=>{
  function myMarkup(){
   if(!profile)return '';
   const quota=VideoDesk.quota(profile.id);
+  const actions=[['phone-login','切换绑定账号','switch'],['generation-records','生成记录查看','clock'],['agreements','用户协议','agreement'],['logout','退出登录','power']];
   return `<div class="rw-my-profile"><img src="${e(profile.photo)}" alt=""><div><h3>${e(profile.name)}</h3><span>${e(profile.id)}</span></div></div>
+    <div class="rw-my-menu">${actions.map(([action,text,symbol])=>`<button type="button" class="rw-link-row" data-rw="${action}">${glyph(symbol)}<span>${text}</span>${glyph('chevron')}</button>`).join('')}</div>
     <section class="rw-my-quota" aria-labelledby="rw-my-quota-title">
      <h3 id="rw-my-quota-title">当前额度</h3>
      <div class="rw-my-quota-grid">
       <div><h4>口播视频</h4><p>当月剩余 <strong>${quota.narration}</strong> 条</p></div>
       <div><h4>情景互动</h4><p>当前剩余 <strong>${quota.interaction}</strong> 条</p></div>
      </div>
-    </section>
-    <div class="rw-my-menu">
-     <button type="button" class="rw-link-row" data-rw="generation-records"><span>生成记录查看</span><b aria-hidden="true">›</b></button>
-     <button type="button" class="rw-link-row" data-rw="phone-login"><span>切换绑定账号</span><b aria-hidden="true">›</b></button>
-     <button type="button" class="rw-link-row" data-rw="agreements"><span>用户协议</span><b aria-hidden="true">›</b></button>
-    </div>
-    <button type="button" class="rw-logout" data-rw="logout">退出登录</button>`;
+    </section>`;
  }
  function openPhoneLogin(){
   const switching=Boolean(profile);
@@ -334,7 +331,7 @@ const RepWorkspace=(()=>{
   cancel.addEventListener('click',()=>{
    clearChallenge();
    sheet.removeEventListener('close',clearChallenge);
-   if(switching)host.modal('我的',myMarkup());
+   if(switching)host.modal('我的',myMarkup(),'profile');
    else host.closeThen(()=>{});
   });
   phone.addEventListener('input',()=>{clearError();clearChallenge();});

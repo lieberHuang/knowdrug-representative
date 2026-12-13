@@ -8,7 +8,7 @@ function save(key,value){try{localStorage.setItem(STORE+key,JSON.stringify(value
 let published={name:'',photo:'assets/avatar-empty.svg'};
 let period=[7,30].includes(read('period',7))?read('period',7):7;
 let page='home',params={},doctorSearch='',currentMetric='qa',previewSpeaking=false,overviewIndex=0,overviewScrollFrame=0,overviewTouchStart=null,overviewSwipeUntil=0;
-const names={home:'首页',avatar:'我的数字人',videoDetail:'视频详情',insights:'医生洞察',stats:'使用统计',doctor:'医生洞察详情',knowledge:'知识库问答',agreements:'用户协议',scripts:'选择话术',generationRecords:'生成记录',modeling:'数字人建模'};
+const names={home:'首页',avatar:'我的数字人',videoDetail:'视频详情',insights:'医生洞察',stats:'使用统计',feature:'使用详情',doctor:'医生洞察详情',knowledge:'知识库问答',agreements:'用户协议',scripts:'选择话术',generationRecords:'生成记录',modeling:'数字人建模'};
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let toastTimer;
 let afterSheetClose=null;
@@ -86,7 +86,14 @@ function home(){
  const events=linkedActivity(true).filter(withinPeriod);
  const hour=Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Shanghai',hour:'numeric',hour12:false}).format(new Date()));
  const greeting=hour<11?'上午好':hour<14?'中午好':'晚上好';
- return `<div class="greeting"><h1>${published.name?esc(published.name)+'，'+greeting:'欢迎使用知药'}</h1></div><section class="portrait-card"><img class="portrait" src="${esc(published.photo)}" alt="${esc(published.name)}的数字人"><div class="portrait-info"><h2>我的数字人</h2>${VideoDesk.videos(RepWorkspace.currentRepId()).length?'<span class="rep-video-ready">视频已就绪</span>':''}<button class="text-btn" data-page="avatar">查看详情 <span>›</span></button></div></section><div class="section-head"><h2>项目概览</h2>${periodControl()}</div>${overviewCharts(events)}${RepWorkspace.homeVideos()}`;
+ const ready=VideoDesk.videos(RepWorkspace.currentRepId()).length>0;
+ return `<div class="greeting"><h1>${published.name?`<span class="rep-greeting-name">${esc(published.name)}</span>，${greeting} ~`:'欢迎使用知药'}</h1></div>
+  <section class="portrait-card"><img class="portrait" src="${esc(published.photo)}" alt="${esc(published.name)}的数字人"><div class="portrait-info">
+   <div class="rep-portrait-heading"><h2>我的数字人</h2>${ready?'<span class="rep-video-ready">视频已就绪</span>':''}</div>
+   <button class="text-btn" data-page="avatar">查看详情 ${icon('chevron')}</button>
+  </div></section>
+  <section class="rep-overview" aria-labelledby="rep-overview-title"><div class="section-head"><h2 id="rep-overview-title">项目概览</h2>${periodControl()}</div>${overviewCharts(events)}</section>
+  ${RepWorkspace.homeVideos()}`;
 }
 function doctorAccounts(){
  const fixtures=DOCTORS.map((doctor,index)=>({...doctor,created:new Date(Date.now()-(index+1)*86400000).toISOString()}));
@@ -98,7 +105,7 @@ function insightDoctors(){
   .sort((a,b)=>b.created.localeCompare(a.created));
 }
 function doctorCardHeading(doctor){
- return `<div class="doctor-card-top"><span class="doctor-avatar" aria-hidden="true">${esc(doctor.name[0])}</span><div><h3>${esc(doctor.name)}</h3><div class="doctor-meta">注册于 <time datetime="${esc(doctor.created)}">${esc(formatDate(doctor.created))}</time></div></div></div>`;
+ return `<div class="doctor-card-top"><h3>${esc(doctor.name)}</h3><div class="doctor-meta">注册于 <time datetime="${esc(doctor.created)}">${esc(formatDate(doctor.created))}</time></div></div>`;
 }
 function doctorLogin(doctorId){
  const login=latestLogin(doctorId);
@@ -115,8 +122,8 @@ function doctorCard(doctor){
    ${doctorCardHeading(doctor)}
    ${doctorLogin(doctor.id)}
    <div class="rw-insight-topics"><span>洞察词条</span>${insightTerms(topTopics(activity))}</div>
-   <p class="rw-insight-note">${esc(note||'暂无备注')}</p>
-   <span class="rw-insight-chevron" aria-hidden="true">›</span>
+   <div class="rw-insight-note"><span>备注</span><p>${esc(note||'暂无')}</p></div>
+   <span class="rw-insight-chevron" aria-hidden="true">查看详情 ${icon('chevron')}</span>
   </a>
   <div class="rw-insight-foot"><span class="qa-count">${questions} 次提问</span><button class="text-btn" type="button" data-edit-doctor-note="${esc(doctor.id)}">${note?'修改备注':'添加备注'}</button></div>
  </article>`;
@@ -129,7 +136,7 @@ function doctorList(){
  return list.length?list.map(doctorCard).join(''):`<div class="empty">${icon('search')}暂无匹配的医生</div>`;
 }
 function editDoctorNote(id){
- openSheet('医生备注',`<label class="rw-label" for="doctor-note">备注（最多 12 字）</label><input class="rw-input" id="doctor-note" maxlength="12" value="${esc(RepWorkspace.doctorNote(id))}"><button type="button" class="primary-button full" data-save-doctor-note="${esc(id)}">保存备注</button>`);
+ openSheet('医生备注',`<label class="sr-only" for="doctor-note">备注（最多 12 字）</label><textarea class="rw-input" id="doctor-note" rows="2" maxlength="12" placeholder="请输入备注内容（最多12字）">${esc(RepWorkspace.doctorNote(id))}</textarea><button type="button" class="primary-button full" data-save-doctor-note="${esc(id)}">保存备注</button>`,'note');
 }
 function doctorDetail(){
  const doctor=doctorAccounts().find(item=>item.id===params.id);
@@ -141,17 +148,17 @@ function doctorDetail(){
  const logins=typeCount(current,'login'), topics=topTopics(current);
  const questionMarkup=records.map(record=>`<li>
   <p class="rw-question-text">${esc(record.question?.text||'该条提问未保存正文')}</p>
-  <div class="rw-question-meta"><time datetime="${esc(record.at)}">${esc(loginTimeFormat.format(new Date(record.at)))}</time>
-   ${record.question?.topic?`<span class="tag">${esc(record.question.topic)}</span>`:''}
+  <div class="rw-question-meta">${record.question?.topic?`<span class="tag">${esc(record.question.topic)}</span>`:''}
+   <time datetime="${esc(record.at)}">${esc(loginTimeFormat.format(new Date(record.at)))}</time>
   </div>
  </li>`).join('');
  return `<section class="panel rw-card rw-doctor-analysis" aria-labelledby="doctor-analysis-title">
   ${doctorCardHeading(doctor)}
-  ${doctorLogin(doctor.id)}
   <div class="rw-doctor-section-head"><h2 id="doctor-analysis-title">洞察分析</h2><span>近 ${period} 天</span></div>
   <dl class="rw-doctor-metrics">
    <div><dt>提问次数</dt><dd>${questions}</dd></div><div><dt>视频播放</dt><dd>${plays}</dd></div><div><dt>登录次数</dt><dd>${logins}</dd></div>
   </dl>
+  ${doctorLogin(doctor.id)}
   <div class="rw-insight-topics"><span>洞察词条</span>${insightTerms(topics)}</div>
  </section>
  <section class="panel rw-card rw-doctor-questions" aria-labelledby="doctor-questions-title">
@@ -160,9 +167,24 @@ function doctorDetail(){
  </section>`;
 }
 function chartData(events,type){const count=(older,newer)=>events.filter(e=>e.type===type&&e.day<=older&&e.day>=newer).length;return period===7?Array.from({length:7},(_,i)=>({label:dayLabel(6-i),full:dayLabel(6-i),count:count(6-i,6-i)})):Array.from({length:6},(_,i)=>{const older=29-i*5;return {label:dayLabel(older),full:dayLabel(older)+'–'+dayLabel(older-4),count:count(older,older-4)};});}
-function chartHTML(events,type,id='trend'){const points=chartData(events,type);const max=Math.max(1,...points.map(p=>p.count));const last=points[points.length-1];return `<div class="chart-value" id="${id}-value">${last.full} · ${last.count}次</div><div class="chart" aria-label="功能使用趋势">${points.map((p,i)=>`<button class="chart-column ${i===points.length-1?'selected':''}" style="--bar:${Math.max(2,p.count/max*100)}%" data-chart="${id}" data-chart-label="${p.full} · ${p.count}次" aria-label="${p.full} ${p.count}次"><span class="bar-track"><i></i></span><small>${p.label}</small></button>`).join('')}</div>`;}
+function chartHTML(events,type,id='trend'){
+ const points=chartData(events,type),last=points.at(-1);
+ const max=Math.max(1,...points.map(point=>point.count));
+ const step=Math.ceil(max/4);
+ const label=point=>`${point.full}（${point.count} 次）`;
+ return `<div class="chart-value" id="${id}-value" aria-live="polite">${label(last)}</div>
+  <div class="rep-trend"><div class="rep-trend-scale" aria-hidden="true">${[4,3,2,1,0].map(tick=>`<span>${tick*step}次</span>`).join('')}</div>
+  <div class="chart" aria-label="功能使用趋势">${points.map((point,index)=>`<button class="chart-column ${index===points.length-1?'selected':''}" style="--bar:${point.count/(step*4)*100}%" data-chart="${id}" data-chart-label="${label(point)}" aria-label="${label(point)}"><span class="bar-track"><i></i></span><small>${point.label}</small></button>`).join('')}</div></div>`;
+}
 function stats(){const events=eventsFor();return `<div class="page-toolbar"><h2>数据总览</h2><button class="text-btn" id="export-stats">${icon('download')}导出</button></div><div class="page-toolbar"><span class="status-badge">${period===7?'近7天':'近30天'}</span>${periodControl()}</div>${metricPanel(events)}<div class="section-head"><h2>使用趋势</h2></div><section class="panel"><div class="stat-heading"><h3>${[...MODULES,{id:'video',name:'数字人观看'}].find(m=>m.id===currentMetric).name}</h3><select id="trend-metric" aria-label="选择趋势指标">${[...MODULES,{id:'video',name:'数字人观看'}].map(m=>`<option value="${m.id}" ${m.id===currentMetric?'selected':''}>${m.name}</option>`).join('')}</select></div>${chartHTML(events,currentMetric)}</section><div class="section-head"><h2>功能明细</h2></div><section class="panel">${moduleRows(events)}<button class="module-row" data-feature="video"><span class="module-icon">${icon('play')}</span><div><h3>数字人观看</h3><div class="module-bar"><i style="width:100%"></i></div></div><strong>${typeCount(events,'video')}</strong><span class="chevron">›</span></button></section>`;}
-function render(){const workspace=RepWorkspace.render(page,params);if(workspace!==null){$('#main').innerHTML=workspace;$('#screen-title').textContent=names[page];return;}const view={home,insights,stats,doctor:doctorDetail}[page];$('#main').innerHTML=view();$('#screen-title').textContent=names[page];$('#profile img').src=published.photo;$('#profile img').alt=published.name;if(page==='home')requestAnimationFrame(()=>scrollOverviewTo(overviewIndex,false));}
+function render(){
+ const workspace=RepWorkspace.render(page,params);
+ const view={home,insights,stats,doctor:doctorDetail,feature:featureDetail}[page];
+ $('#main').innerHTML=workspace??view();
+ $('#screen-title').textContent=page==='feature'?featureName(params.type):names[page];
+ $('#profile img').src=published.photo;$('#profile img').alt=published.name;
+ if(page==='home')requestAnimationFrame(()=>scrollOverviewTo(overviewIndex,false));
+}
 function renderKeepScroll(){const y=scrollY;render();window.scrollTo({top:y,behavior:'instant'});}
 function doctorRouteUrl(id){
  const url=new URL(location.href);
@@ -193,14 +215,30 @@ $('#back').onclick=()=>{
  else history.back();
 };
 $('#brand').onclick=e=>{e.preventDefault();navigate('home');};
-function openSheet(title,body){stopSpeech();$('#rw-library-video')?.pause();$('#sheet-title').textContent=title;$('#sheet-body').innerHTML=body;if(!$('#sheet').open){history.pushState({page,params,sheet:true},'');$('#sheet').showModal();}}
+function openSheet(title,body,variant=''){
+ stopSpeech();$('#rw-library-video')?.pause();
+ const sheet=$('#sheet');sheet.dataset.variant=variant;
+ $('#sheet-title').textContent=title;$('#sheet-body').innerHTML=body;
+ if(!sheet.open){history.pushState({page,params,sheet:true},'');sheet.showModal();}
+}
 $('#close-sheet').onclick=()=>$('#sheet').close();
 $('#sheet').addEventListener('close',()=>{if(history.state?.sheet)history.back();else finishSheetAction();});
 $('#sheet').addEventListener('click',e=>{if(e.target===$('#sheet')){const r=e.target.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)e.target.close();}});
 let touchStart=null;$('#sheet').addEventListener('touchstart',e=>{touchStart=$('#sheet').scrollTop<=0?e.touches[0].clientY:null;},{passive:true});$('#sheet').addEventListener('touchend',e=>{if(touchStart!==null&&e.changedTouches[0].clientY-touchStart>90)$('#sheet').close();touchStart=null;},{passive:true});
-$('#profile').onclick=()=>openSheet('我的',RepWorkspace.myMarkup());
+function openProfile(){openSheet('我的',RepWorkspace.myMarkup(),'profile');}
+$('#profile').onclick=openProfile;
+$('#knowledge-menu').onclick=openProfile;
 
-function featureDetail(type){const module=MODULES.find(m=>m.id===type)||{id:'video',name:'数字人观看'};const all=page==='home'?linkedActivity(true).filter(event=>withinPeriod(event)&&event.type===type):eventsFor(page==='doctor'?params.id:null,type);const ranked=doctorAccounts().map(d=>({doctor:d,count:all.filter(e=>e.doctor===d.id).length})).filter(r=>r.count).sort((a,b)=>b.count-a.count);openSheet(module.name,`<div class="feature-detail-metrics"><div><div class="detail-number">${all.length}</div><div class="detail-label">使用次数</div></div><div><div class="detail-number">${countDoctors(all)}</div><div class="detail-label">使用医生</div></div></div>${chartHTML(all,type,'feature')}<h3>医生使用排行</h3>${ranked.map(({doctor,count})=>`<div class="rank-row"><span class="doctor-avatar">${esc(doctor.name[0])}</span><span>${esc(doctor.name)}</span><strong>${count}次</strong></div>`).join('')}`);}
+const featureName=type=>MODULES.find(module=>module.id===type)?.name||'数字人观看';
+function featureDetail(){
+ const {type,source,doctorId}=params;
+ const all=source==='home'?linkedActivity(true).filter(event=>withinPeriod(event)&&event.type===type):eventsFor(doctorId,type);
+ const ranked=doctorAccounts().map(doctor=>({doctor,count:all.filter(event=>event.doctor===doctor.id).length})).filter(row=>row.count).sort((a,b)=>b.count-a.count);
+ return `<section class="panel rep-feature-card"><h2>${featureName(type)}</h2>
+  <div class="feature-detail-metrics"><div><span class="detail-label">使用次数</span><div class="detail-number">${all.length} <small>次</small></div></div><div><span class="detail-label">使用医生</span><div class="detail-number">${countDoctors(all)} <small>位</small></div></div></div>
+  ${chartHTML(all,type,'feature')}<h3>医生使用排名</h3>
+  ${ranked.length?ranked.map(({doctor,count})=>`<div class="rank-row"><span>${esc(doctor.name)}</span><strong>${count} 次</strong></div>`).join(''):'<p class="rep-feature-empty">暂无使用记录</p>'}</section>`;
+}
 function stopSpeech(){if(window.speechSynthesis)window.speechSynthesis.cancel();previewSpeaking=false;const button=$('#preview-play');if(button)button.innerHTML=`${icon('play')}播放介绍`;}
 function exportStats(){const events=eventsFor();const rows=[['统计周期',`近${period}天`],['指标','次数','使用医生数'],...MODULES.map(m=>[m.name,typeCount(events,m.id),countDoctors(events.filter(e=>e.type===m.id))]),['数字人观看',typeCount(events,'video'),countDoctors(events.filter(e=>e.type==='video'))]];const csv='\ufeff'+rows.map(row=>row.map(cell=>'"'+String(cell).replace(/"/g,'""')+'"').join(',')).join('\r\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download=`knowdrug-代表端-近${period}天.csv`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('统计报表已导出');}
 document.addEventListener('scroll',event=>{if(event.target.id!=='overview-charts'||overviewScrollFrame)return;overviewScrollFrame=requestAnimationFrame(()=>{overviewScrollFrame=0;const track=$('#overview-charts'),cards=$$('.overview-chart',track||document);if(!track||!cards.length)return;const step=cards.length>1?cards[1].offsetLeft-cards[0].offsetLeft:1;updateOverviewIndex(Math.round(track.scrollLeft/Math.max(1,step)));});},true);
@@ -221,7 +259,7 @@ document.addEventListener('click',event=>{
  }
  if(target.dataset.page){if(target.dataset.page==='insights')doctorSearch='';navigate(target.dataset.page);return;}
  if(target.dataset.period){period=Number(target.dataset.period);save('period',period);renderKeepScroll();return;}
- if(target.dataset.feature){featureDetail(target.dataset.feature);return;}
+ if(target.dataset.feature){navigate('feature',{type:target.dataset.feature,source:page,doctorId:page==='doctor'?params.id:null});return;}
  if(target.dataset.doctor){
   if(target.tagName==='A'&&(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey))return;
   event.preventDefault();
