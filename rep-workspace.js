@@ -205,41 +205,25 @@ const RepWorkspace=(()=>{
   url.searchParams.set('invite',token);
   return url.href;
  }
- async function copyInvitation(token){
-  await navigator.clipboard.writeText(invitationURL(token));
-  host.toast('链接已复制');
- }
- function inviteNote(token, simulated=false){
-  host.modal('补充备注',`<form id="rw-invite-note">
-   <label class="rw-label" for="rw-invite-note-input">备注（选填，最多 12 字）</label>
-   <input class="rw-input" id="rw-invite-note-input" name="note" maxlength="12" placeholder="例如：心内科">
-   <input type="hidden" name="token" value="${e(token)}">
-   ${simulated?`<button type="button" class="text-btn" data-copy-shared-invite="${e(token)}">复制此次邀请链接</button><textarea class="rw-input" aria-label="此次邀请链接" rows="2" readonly hidden>${e(invitationURL(token))}</textarea>`:''}
-   <div class="rw-invite-share-actions">${button('skip-invite-note','跳过',true)}<button type="submit" class="primary-button">保存备注</button></div>
-  </form>`);
- }
  function simulateShare(record){
   host.modal('模拟微信分享',`<div class="rw-invite-video"><img src="${e(videoPoster(record))}" alt=""><strong>${e(record.title)}</strong></div>
    <p>模拟选择联系人并发送视频卡片。</p><div class="rw-invite-share-actions">${button('back-invitation','取消',true)}${button('simulate-send','发送给演示联系人')}</div>`);
  }
+ function showShareSuccess(token){
+  host.modal('分享成功',`<div class="rw-invite-share-actions">${button('finish-share','完成',true)}<button type="button" class="primary-button" data-copy-shared-invite="${e(token)}">复制此次邀请链接</button></div>`);
+ }
+ async function copyInviteLink(token){
+  const url=invitationURL(token);
+  try{await navigator.clipboard.writeText(url);}
+  catch{
+   host.modal('复制邀请链接',`<textarea class="rw-input" aria-label="邀请链接" rows="5" readonly>${e(url)}</textarea>`);
+   return;
+  }
+  host.closeThen(()=>host.toast('链接已复制'));
+ }
  async function copyVideoInvite(record){
   if(!record||!profile){host.toast('暂无可分享的视频');return;}
-  const token=newInvitation(record);
-  try{await copyInvitation(token);}
-  catch{host.modal('复制邀请链接',`<textarea class="rw-input" aria-label="邀请链接" rows="5" readonly>${e(invitationURL(token))}</textarea>`);}
- }
- function saveInviteNote(form){
-  const {token,note}=form.elements, text=note.value.trim();
-  if([...text].length>12){host.toast('备注最多 12 字');return;}
-  const invitation=SaishengDemo.read('invitations',{})[token.value];
-  if(!invitation||invitation.repId!==profile?.id)return;
-  if(text){
-   SaishengDemo.update('invitations',{},links=>({...links,[token.value]:{...links[token.value],note:text}}));
-   if(invitation.doctorId){
-    SaishengDemo.update('notes',{},notes=>({...notes,[profile.id]:{...notes[profile.id],[invitation.doctorId]:text}}));
-   }
-  }
-  host.closeThen(()=>{if(text)host.toast('备注已保存');});
+  await copyInviteLink(newInvitation(record));
  }
  function myMarkup(){
   if(!profile)return '';
@@ -457,16 +441,14 @@ const RepWorkspace=(()=>{
    if(rw==='back-invitation'){openInvitation(inviteVideoId);return;}
    if(rw==='simulate-send'){
     const video=record(inviteVideoId);
-    if(video){try{inviteNote(newInvitation(video),true);}catch(err){error(err);}}
+    if(video){try{showShareSuccess(newInvitation(video));}catch(err){error(err);}}
     return;
    }
    if(target.dataset.copySharedInvite){
-    copyInvitation(target.dataset.copySharedInvite).catch(()=>{
-     const field=target.form.querySelector('textarea');field.hidden=false;field.select();
-    });
+    copyInviteLink(target.dataset.copySharedInvite).catch(error);
     return;
    }
-   if(rw==='skip-invite-note'){host.closeThen(()=>{});return;}
+   if(rw==='finish-share'){host.closeThen(()=>{});return;}
    if(rw==='video-fullscreen'){
     const video=document.getElementById('rw-library-video');
     if(video?.requestFullscreen)video.requestFullscreen().catch(error);
@@ -506,7 +488,6 @@ const RepWorkspace=(()=>{
    if(event.target.id==='rw-playback-rate')document.getElementById('rw-library-video').playbackRate=Number(event.target.value);
   });
   document.addEventListener('submit',event=>{
-   if(event.target.id==='rw-invite-note'){event.preventDefault();try{saveInviteNote(event.target);}catch(err){error(err);}return;}
    if(event.target.id==='rw-chat-form'){event.preventDefault();askKnowledge(document.getElementById('rw-query').value);}
   });
   SaishengDemo.watch(['published-videos','video-requests','video-quota','events','notes','doctors','employment','representatives'],()=>{

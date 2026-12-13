@@ -210,7 +210,6 @@ dialog.rw-loading{background:#fffaf6;box-shadow:0 16px 65px #5d342023}dialog.rw-
 .rw-viewer-list dl div { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 6px; }
 .rw-viewer-list dt { color: #745e51; }
 .rw-viewer-list dd { margin: 0; overflow-wrap: anywhere; }
-#rw-invite-note .rw-invite-share-actions { margin-top: 14px; }
 .portrait-info .rep-video-ready {
  display: table; margin: 5px 0 4px; padding: 3px 8px; border-radius: 7px;
  background: #eaf6ed; color: #287247; font-size: 12px; font-weight: 650;
