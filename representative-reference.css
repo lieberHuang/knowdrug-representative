@@ -152,8 +152,14 @@ body:is([data-page="feature"], [data-page="doctor"]) #main { padding-bottom: cal
 .rw-video-card-stats > span + span::before, .rw-video-metrics > div + div::before, .rw-doctor-metrics > div + div::before { content: ''; position: absolute; left: 0; top: 28%; bottom: 28%; border-left: 1px solid var(--rep-line); }
 .rw-video-card-stats strong, .rw-video-metrics strong, .rw-doctor-metrics dd { color: var(--rep-ink); font-size: 1.2rem; font-weight: 650; }
 .rw-video-card-stats small, .rw-video-metrics span, .rw-doctor-metrics dt { color: var(--rep-muted); font-size: .75rem; font-weight: 400; }
+body[data-page="videoDetail"] { --rep-player-surroundings: 220px; }
 .rw-video-detail-media, .rw-video-detail-reach { padding: 14px; }
-.rw-video-detail-media .rw-video { width: 100%; height: auto; aspect-ratio: 9/16; max-height: min(72dvh, 640px); object-fit: contain; border-radius: 9px; background: #1a191a; }
+.rw-video-detail-media .rw-video {
+  --rep-player-viewport: var(--mobile-view-height, 100vh);
+  width: 100%; height: auto; aspect-ratio: 9/16; object-fit: contain; border-radius: 9px; background: #1a191a;
+  /* Reserve room for the header, playback options and fixed invite button. */
+  max-height: min(640px, calc(var(--rep-player-viewport) * .72), max(112px, calc(var(--rep-player-viewport) - var(--rep-player-surroundings) - var(--safe-top) - var(--safe-bottom))));
+}
 .rw-player-options { padding: 4px 0; color: var(--rep-muted); font-size: .75rem; }
 .rw-player-options input[type="range"] { width: clamp(43px, 15vw, 76px); accent-color: var(--rep-orange); }
 .rw-library-title { margin: 4px 0 0; color: var(--rep-ink); font-size: 1rem; font-weight: 650; }
@@ -163,6 +169,13 @@ body:is([data-page="feature"], [data-page="doctor"]) #main { padding-bottom: cal
 .rw-video-detail-reach .rw-video-metrics { padding: 5px 0; }
 .rw-video-invite-dock { background: #fff; border-top: 1px solid #f6eee7; }
 .rw-video-invite-dock .primary-button { border-radius: 9px; }
+
+@media (max-height: 480px) {
+  body[data-page="videoDetail"] { --rep-player-surroundings: 205px; }
+  body[data-page="videoDetail"] main { padding-bottom: calc(73px + var(--safe-bottom)); }
+  .rw-video-invite-dock { padding-block: 6px calc(6px + var(--safe-bottom)); }
+  .rw-video-invite-dock .primary-button { min-height: 44px; padding-block: 6px; }
+}
 
 /* Doctor insights and note. */
 .page-toolbar.rw-insight-period { justify-content: flex-start; margin: 0 0 5px; }
