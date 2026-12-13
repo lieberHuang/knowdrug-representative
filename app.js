@@ -40,6 +40,13 @@ function linkedActivity(invitedOnly=false){
   question:event.type==='ask'?{text:event.question,topic:event.topic}:null
  }));
 }
+const overviewReferenceEvents=[...sampleLogins,...EVENTS.filter(event=>event.type==='qa'||event.type==='video')];
+const overviewReferenceBadge='<span class="rep-reference-badge">参考数据</span>';
+function projectOverview(){
+ const activity=linkedActivity(true);
+ const reference=activity.length===0;
+ return {reference,events:(reference?overviewReferenceEvents:activity).filter(withinPeriod)};
+}
 function doctorActivity(){
  return [...EVENTS,...sampleLogins,...linkedActivity()];
 }
@@ -83,7 +90,7 @@ function scrollOverviewTo(index,animate=true){const track=$('#overview-charts'),
 function moduleRows(events,onlyClinical=false){const items=onlyClinical?MODULES.filter(m=>m.id!=='qa'):MODULES;const max=Math.max(1,...items.map(m=>typeCount(events,m.id)));return items.map(m=>{const total=typeCount(events,m.id);const doctors=countDoctors(events.filter(e=>e.type===m.id));return `<button class="module-row" data-feature="${m.id}"><span class="module-icon">${icon(m.icon)}</span><div><h3>${m.name}</h3><div class="module-bar"><i style="width:${total/max*100}%"></i></div></div><strong>${total}</strong><span class="chevron">›</span></button>`;}).join('');}
 function photo(profile,cls='',alt='数字人形象'){return `<img class="${cls}" src="${esc(profile.photo)}" alt="${esc(alt)}">`;}
 function home(){
- const events=linkedActivity(true).filter(withinPeriod);
+ const {events,reference}=projectOverview();
  const hour=Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Shanghai',hour:'numeric',hour12:false}).format(new Date()));
  const greeting=hour<11?'上午好':hour<14?'中午好':'晚上好';
  const ready=VideoDesk.videos(RepWorkspace.currentRepId()).length>0;
@@ -92,7 +99,7 @@ function home(){
    <div class="rep-portrait-heading"><h2>我的数字人</h2>${ready?'<span class="rep-video-ready">视频已就绪</span>':''}</div>
    <button class="text-btn" data-page="avatar">查看详情 ${icon('chevron')}</button>
   </div></section>
-  <section class="rep-overview" aria-labelledby="rep-overview-title"><div class="section-head"><h2 id="rep-overview-title">项目概览</h2>${periodControl()}</div>${overviewCharts(events)}</section>
+  <section class="rep-overview" aria-labelledby="rep-overview-title"><div class="section-head"><div class="rep-data-heading"><h2 id="rep-overview-title">项目概览</h2>${reference?overviewReferenceBadge:''}</div>${periodControl()}</div>${overviewCharts(events)}</section>
   ${RepWorkspace.homeVideos()}`;
 }
 function doctorAccounts(){
@@ -232,9 +239,10 @@ $('#knowledge-menu').onclick=openProfile;
 const featureName=type=>MODULES.find(module=>module.id===type)?.name||'数字人观看';
 function featureDetail(){
  const {type,source,doctorId}=params;
- const all=source==='home'?linkedActivity(true).filter(event=>withinPeriod(event)&&event.type===type):eventsFor(doctorId,type);
+ const overview=source==='home'?projectOverview():null;
+ const all=overview?overview.events.filter(event=>event.type===type):eventsFor(doctorId,type);
  const ranked=doctorAccounts().map(doctor=>({doctor,count:all.filter(event=>event.doctor===doctor.id).length})).filter(row=>row.count).sort((a,b)=>b.count-a.count);
- return `<section class="panel rep-feature-card"><h2>${featureName(type)}</h2>
+ return `<section class="panel rep-feature-card"><div class="rep-data-heading"><h2>${featureName(type)}</h2>${overview?.reference?overviewReferenceBadge:''}</div>
   <div class="feature-detail-metrics"><div><span class="detail-label">使用次数</span><div class="detail-number">${all.length} <small>次</small></div></div><div><span class="detail-label">使用医生</span><div class="detail-number">${countDoctors(all)} <small>位</small></div></div></div>
   ${chartHTML(all,type,'feature')}<h3>医生使用排名</h3>
   ${ranked.length?ranked.map(({doctor,count})=>`<div class="rank-row"><span>${esc(doctor.name)}</span><strong>${count} 次</strong></div>`).join(''):'<p class="rep-feature-empty">暂无使用记录</p>'}</section>`;

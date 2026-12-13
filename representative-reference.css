@@ -74,6 +74,8 @@ body[data-page="home"] .portrait-info h2 { font-size: 1.25rem; font-weight: 700;
 body[data-page="home"] .portrait-info .text-btn { margin-top: 3px; padding: 0; min-height: 38px; gap: 2px; color: var(--rep-orange); font-size: .875rem; font-weight: 500; }
 .rep-overview, .rw-home-videos { margin: 0 0 15px; padding: 15px; border-radius: var(--rep-card-radius); background: #fff; }
 .rep-overview .section-head, .rw-home-videos .section-head { margin: 0 0 10px; }
+.rep-data-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 7px; min-width: 0; }
+.rep-reference-badge { padding: 2px 6px; border-radius: 5px; background: var(--rep-tag); color: var(--rep-orange-ink); font-size: .6875rem; font-weight: 400; white-space: nowrap; }
 .period-switch { display: inline-flex; gap: 0; padding: 0; border: 0; border-radius: 0; background: none; }
 .period-switch button { min-height: 38px; padding-inline: 7px; border: 0; border-radius: 0; background: transparent; color: var(--rep-muted); font-size: .8125rem; }
 .period-switch button + button { position: relative; }
