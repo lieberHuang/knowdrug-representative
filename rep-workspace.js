@@ -3,7 +3,7 @@ const RepWorkspace=(()=>{
  const e=RepLocal.escape;
  const authKey='direct-representative-session';
  const signedOutKey='direct-representative-signed-out';
- let host, profile=null, activeRoute='home', libraryVideoId='', inviteVideoId='', videoFilter='all', homeVideoPage=1;
+ let host, profile=null, activeRoute='home', libraryVideoId='', inviteVideoId='', videoFilter='all';
  let query='', expertKey='drug', expertChats={drug:[],insurance:[],compliance:[]}, expertDrafts={drug:'',insurance:'',compliance:''};
  const chatControllers=new Map(), expertPending=new Set(), expertStreaming=new Map(), expertThinking=new Map();
  let chatEpoch=0;
@@ -16,7 +16,7 @@ const RepWorkspace=(()=>{
  const demoEvents=()=>currentRepId()?SaishengDemo.read('events',[]).filter(event=>event.repId===currentRepId()):[];
  const demoDoctors=()=>currentRepId()?Object.values(SaishengDemo.read('doctors',{})).filter(doctor=>doctor.reps.includes(currentRepId())):[];
  const doctorNote=id=>SaishengDemo.read('notes',{})[currentRepId()]?.[id]||'';
- const orderedVideos=()=>profile?VideoDesk.videos(profile.id):[];
+ const orderedVideos=()=>profile?VideoDesk.videos(profile.id,{includeSamples:true}):[];
  const selectedVideo=()=>orderedVideos().find(record=>record.id===libraryVideoId);
  const videoTitle=record=>record.title;
  const videoTag=record=>record.type==='interaction'?'情景互动':'单人视频';
@@ -96,18 +96,13 @@ const RepWorkspace=(()=>{
   </button>`;
  }
  function homeVideos(){
-  const list=orderedVideos();
-  const pageSize=5,totalPages=Math.max(1,Math.ceil(list.length/pageSize));
-  homeVideoPage=Math.min(homeVideoPage,totalPages);
-  const start=(homeVideoPage-1)*pageSize;
-  const cards=list.slice(start,start+pageSize).map(record=>`<article class="rw-video-list-item rw-home-video-card">
+  const cards=orderedVideos().map(record=>`<article class="rw-video-list-item rw-home-video-card">
    ${videoCardHeading(record)}
    <button type="button" class="rw-home-share" data-rw-share-video="${e(record.id)}" aria-label="分享${e(videoTitle(record))}">立即分享</button>
   </article>`).join('');
   return `<section class="rw-home-videos" aria-labelledby="rw-home-videos-title">
    <div class="section-head"><h2 id="rw-home-videos-title">我的视频</h2></div>
    ${cards?`<div class="rw-video-list">${cards}</div>`:`<div class="panel rw-home-video-empty"><p>暂无已下发的视频</p></div>`}
-   ${totalPages>1?`<nav class="rw-home-pagination" aria-label="视频列表分页"><button type="button" class="secondary-button" data-home-video-page="${homeVideoPage-1}" ${homeVideoPage===1?'disabled':''}>上一页</button><span aria-live="polite">第 ${homeVideoPage} / ${totalPages} 页</span><button type="button" class="secondary-button" data-home-video-page="${homeVideoPage+1}" ${homeVideoPage===totalPages?'disabled':''}>下一页</button></nav>`:''}
   </section>`;
  }
  function videoDetail(){
@@ -411,7 +406,7 @@ const RepWorkspace=(()=>{
   for(const state of expertThinking.values())clearTimeout(state.timer);
   chatControllers.clear();expertThinking.clear();expertPending.clear();expertStreaming.clear();
   query='';expertKey='drug';expertChats={drug:[],insurance:[],compliance:[]};expertDrafts={drug:'',insurance:'',compliance:''};
-  videoFilter='all';libraryVideoId='';inviteVideoId='';homeVideoPage=1;
+  videoFilter='all';libraryVideoId='';inviteVideoId='';
  }
  function logout(){
   resetAccountView();
@@ -443,7 +438,6 @@ const RepWorkspace=(()=>{
    if(!profile)return;
    const {rw, rwSelect, rwFilter, rwShareVideo, rwExpert, rwQuestion, rwFollowup, rwRetry, rwRequest}=target.dataset;
    const record=id=>orderedVideos().find(item=>item.id===id);
-   if(target.dataset.homeVideoPage){homeVideoPage=Number(target.dataset.homeVideoPage);refresh();return;}
    if(rwRequest){
     try{VideoDesk.requestVideo(profile.id,rwRequest);host.go('generationRecords');host.toast('生成申请已提交');}catch(err){error(err);}
     return;
