@@ -120,9 +120,10 @@ function doctorAvatar(doctor){
 }
 function doctorCardHeading(doctor,label){
  const avatar=doctorAvatar(doctor);
+ const affiliation=doctor.hospital&&doctor.department?`（${doctor.hospital} ${doctor.department}）`:'';
  return `<div class="doctor-card-top">
   <span class="rw-insight-avatar" aria-hidden="true">${avatar?`<img src="${esc(avatar)}" alt="" loading="lazy">`:icon('person')}</span>
-  <div class="rw-insight-identity"><h3>${esc(label)}</h3><div class="doctor-meta">注册于 <time datetime="${esc(doctor.created)}">${esc(formatDate(doctor.created))}</time></div></div>
+  <div class="rw-insight-identity"><h3>${esc(label)}${affiliation?`<span class="rw-insight-affiliation">${esc(affiliation)}</span>`:''}</h3><div class="doctor-meta">注册于 <time datetime="${esc(doctor.created)}">${esc(formatDate(doctor.created))}</time></div></div>
  </div>`;
 }
 function doctorLogin(doctorId){

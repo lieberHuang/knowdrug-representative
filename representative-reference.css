@@ -178,6 +178,7 @@ body[data-page="insights"] .search-field input::placeholder, #doctor-note::place
 .rw-insight-avatar svg { width: 20px; height: 20px; }
 .rw-insight-avatar img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .rw-insight-card .doctor-card-top h3, .rw-doctor-analysis .doctor-card-top h3 { margin: 0; font-size: 1.0625rem; font-weight: 650; line-height: 1.4; }
+.rw-insight-affiliation { color: var(--rep-muted); font-size: .8125rem; font-weight: 400; }
 .doctor-meta, .rw-insight-card .qa-count, .rw-question-meta { color: var(--rep-muted); font-size: .8125rem; }
 .rw-insight-chevron { display: flex; align-items: center; gap: 2px; top: 16px; right: 15px; color: var(--rep-orange); font-size: .8125rem; }
 .rw-insight-login, .rw-insight-topics { display: grid; grid-template-columns: 63px minmax(0, 1fr); align-items: start; gap: 7px; margin: 10px 0 0; color: var(--rep-muted); font-size: .875rem; }
