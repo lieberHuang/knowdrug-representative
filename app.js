@@ -111,8 +111,19 @@ function insightDoctors(){
  return doctorAccounts().filter(doctor=>dayStamp(Date.now())-dayStamp(doctor.created)<period*86400000)
   .sort((a,b)=>b.created.localeCompare(a.created));
 }
-function doctorCardHeading(doctor){
- return `<div class="doctor-card-top"><h3>${esc(doctor.name)}</h3><div class="doctor-meta">注册于 <time datetime="${esc(doctor.created)}">${esc(formatDate(doctor.created))}</time></div></div>`;
+const doctorUserId=doctor=>doctor.userId||doctor.id;
+function doctorAvatar(doctor){
+ let avatar;
+ try{avatar=JSON.parse(localStorage.getItem(`medlink-video-desk-${doctor.id}:doctor`))?.avatar;}catch{}
+ if(avatar==='assets/wechat-profile.png')return '../knowdrug-doctor/'+avatar;
+ return typeof avatar==='string'&&/^data:image\/(?:webp|png|jpeg);base64,/i.test(avatar)?avatar:'';
+}
+function doctorCardHeading(doctor,label){
+ const avatar=doctorAvatar(doctor);
+ return `<div class="doctor-card-top">
+  <span class="rw-insight-avatar" aria-hidden="true">${avatar?`<img src="${esc(avatar)}" alt="" loading="lazy">`:icon('person')}</span>
+  <div class="rw-insight-identity"><h3>${esc(label)}</h3><div class="doctor-meta">注册于 <time datetime="${esc(doctor.created)}">${esc(formatDate(doctor.created))}</time></div></div>
+ </div>`;
 }
 function doctorLogin(doctorId){
  const login=latestLogin(doctorId);
@@ -123,23 +134,24 @@ function insightTerms(topics){
 }
 function doctorCard(doctor){
  const note=RepWorkspace.doctorNote(doctor.id), activity=eventsFor(doctor.id);
+ const label=note||doctorUserId(doctor);
  const questions=typeCount(activity,'qa');
  return `<article class="doctor-card rw-insight-card">
-  <a href="${esc(doctorRouteUrl(doctor.id))}" class="rw-insight-open" data-doctor="${esc(doctor.id)}" aria-label="查看${esc(doctor.name)}的洞察详情">
-   ${doctorCardHeading(doctor)}
+  <a href="${esc(doctorRouteUrl(doctor.id))}" class="rw-insight-open" data-doctor="${esc(doctor.id)}" aria-label="查看${esc(label)}的洞察详情">
+   ${doctorCardHeading(doctor,label)}
    ${doctorLogin(doctor.id)}
    <div class="rw-insight-topics"><span>洞察词条</span>${insightTerms(topTopics(activity))}</div>
-   <div class="rw-insight-note"><span>备注</span><p>${esc(note||'暂无')}</p></div>
    <span class="rw-insight-chevron" aria-hidden="true">查看详情 ${icon('chevron')}</span>
   </a>
   <div class="rw-insight-foot"><span class="qa-count">${questions} 次提问</span><button class="text-btn" type="button" data-edit-doctor-note="${esc(doctor.id)}">${note?'修改备注':'添加备注'}</button></div>
  </article>`;
 }
 function insights(){
- return `<div class="page-toolbar rw-insight-period">${periodControl()}</div><label class="search-field">${icon('search')}<input id="doctor-search" type="search" placeholder="按备注搜索" value="${esc(doctorSearch)}" aria-label="按备注搜索"></label><div id="doctor-list">${doctorList()}</div>`;
+ return `<div class="page-toolbar rw-insight-period">${periodControl()}</div><label class="search-field">${icon('search')}<input id="doctor-search" type="search" placeholder="按备注或用户 ID 搜索" value="${esc(doctorSearch)}" aria-label="按备注或用户 ID 搜索"></label><div id="doctor-list">${doctorList()}</div>`;
 }
 function doctorList(){
- const list=insightDoctors().filter(doctor=>RepWorkspace.doctorNote(doctor.id).includes(doctorSearch));
+ const term=doctorSearch.toLowerCase();
+ const list=insightDoctors().filter(doctor=>doctorUserId(doctor).toLowerCase().includes(term)||RepWorkspace.doctorNote(doctor.id).toLowerCase().includes(term));
  return list.length?list.map(doctorCard).join(''):`<div class="empty">${icon('search')}暂无匹配的医生</div>`;
 }
 function editDoctorNote(id){
@@ -160,7 +172,7 @@ function doctorDetail(){
   </div>
  </li>`).join('');
  return `<section class="panel rw-card rw-doctor-analysis" aria-labelledby="doctor-analysis-title">
-  ${doctorCardHeading(doctor)}
+  ${doctorCardHeading(doctor,RepWorkspace.doctorNote(doctor.id)||doctorUserId(doctor))}
   <div class="rw-doctor-section-head"><h2 id="doctor-analysis-title">洞察分析</h2><span>近 ${period} 天</span></div>
   <dl class="rw-doctor-metrics">
    <div><dt>提问次数</dt><dd>${questions}</dd></div><div><dt>视频播放</dt><dd>${plays}</dd></div><div><dt>登录次数</dt><dd>${logins}</dd></div>

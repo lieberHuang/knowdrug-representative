@@ -171,18 +171,22 @@ body[data-page="insights"] .search-field { min-height: 42px; margin: 0 0 14px; p
 body[data-page="insights"] .search-field input { color: var(--rep-ink); font-size: 1rem; }
 body[data-page="insights"] .search-field input::placeholder, #doctor-note::placeholder { color: #858690; }
 .rw-insight-card { padding: 15px; }
-.rw-insight-open .doctor-card-top { display: grid; gap: 4px; margin-bottom: 11px; padding: 0 80px 11px 0; border-bottom: 1px solid var(--rep-line); }
+.rw-insight-open .doctor-card-top, .rw-doctor-analysis .doctor-card-top { display: flex; align-items: center; justify-content: flex-start; gap: 10px; }
+.rw-insight-open .doctor-card-top { margin-bottom: 11px; padding: 0 80px 11px 0; border-bottom: 1px solid var(--rep-line); }
+.rw-insight-identity { min-width: 0; }
+.rw-insight-avatar { display: grid; flex: 0 0 40px; width: 40px; height: 40px; place-items: center; overflow: hidden; border: 1px solid var(--rep-line); border-radius: 50%; background: var(--rep-peach); color: var(--rep-orange-ink); }
+.rw-insight-avatar svg { width: 20px; height: 20px; }
+.rw-insight-avatar img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .rw-insight-card .doctor-card-top h3, .rw-doctor-analysis .doctor-card-top h3 { margin: 0; font-size: 1.0625rem; font-weight: 650; line-height: 1.4; }
 .doctor-meta, .rw-insight-card .qa-count, .rw-question-meta { color: var(--rep-muted); font-size: .8125rem; }
 .rw-insight-chevron { display: flex; align-items: center; gap: 2px; top: 16px; right: 15px; color: var(--rep-orange); font-size: .8125rem; }
-.rw-insight-login, .rw-insight-topics, .rw-insight-note { display: grid; grid-template-columns: 63px minmax(0, 1fr); align-items: start; gap: 7px; margin: 10px 0 0; color: var(--rep-muted); font-size: .875rem; }
-.rw-insight-login time, .rw-insight-note p { margin: 0; color: #414045; overflow-wrap: anywhere; }
+.rw-insight-login, .rw-insight-topics { display: grid; grid-template-columns: 63px minmax(0, 1fr); align-items: start; gap: 7px; margin: 10px 0 0; color: var(--rep-muted); font-size: .875rem; }
+.rw-insight-login time { margin: 0; color: #414045; overflow-wrap: anywhere; }
 .rw-insight-topic-list { gap: 6px; }
 .rw-insight-topic-list .tag span { color: inherit; font-size: inherit; }
 .rw-insight-foot { justify-content: flex-end; margin-top: 4px; }
 .rw-insight-foot .qa-count { margin: 0; }
 .rw-insight-foot button { min-height: 42px; font-size: .875rem; }
-.rw-doctor-analysis .doctor-card-top { justify-content: space-between; flex-wrap: wrap; }
 .rw-doctor-analysis > .rw-doctor-section-head { margin-top: 9px; padding-top: 10px; border-top-color: var(--rep-line); }
 .rw-doctor-section-head > span { color: var(--rep-muted); }
 .rw-doctor-analysis .rw-doctor-section-head > span { color: var(--rep-orange-ink); }
@@ -256,5 +260,5 @@ button:focus-visible, a:focus-visible, :is(input,textarea):focus-visible { outli
   .rw-avatar-summary { gap: 8px; }
   .rw-video-list-card .rw-video-row { gap: 7px; padding-inline: 8px; }
   .rw-video-list-card .rw-video-row > img { width: 49px; height: 66px; }
-  .rw-insight-login, .rw-insight-topics, .rw-insight-note { grid-template-columns: 54px minmax(0,1fr); gap: 6px; }
+  .rw-insight-login, .rw-insight-topics { grid-template-columns: 54px minmax(0,1fr); gap: 6px; }
 }

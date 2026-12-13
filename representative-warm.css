@@ -92,7 +92,6 @@ dialog.rw-loading{background:#fffaf6;box-shadow:0 16px 65px #5d342023}dialog.rw-
 
 .rw-insight-card { cursor: default; }
 .rw-insight-card h3 { overflow-wrap: anywhere; }
-.rw-insight-note { margin: 12px 0; color: #64524a; overflow-wrap: anywhere; }
 .rw-insight-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .rw-insight-foot button { min-height: 40px; }
 .rw-welcome-editor textarea[readonly] { background: #fffaf6; cursor: default; }
