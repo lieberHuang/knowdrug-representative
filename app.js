@@ -93,10 +93,9 @@ function home(){
  const {events}=projectOverview();
  const hour=Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Shanghai',hour:'numeric',hour12:false}).format(new Date()));
  const greeting=hour<11?'上午好':hour<14?'中午好':'晚上好';
- const ready=VideoDesk.videos(RepWorkspace.currentRepId()).length>0;
  return `<div class="greeting"><h1>${published.name?`<span class="rep-greeting-name">${esc(published.name)}</span>，${greeting} ~`:'欢迎使用知药'}</h1></div>
   <section class="portrait-card"><img class="portrait" src="${esc(published.photo)}" alt="${esc(published.name)}的数字人"><div class="portrait-info">
-   <div class="rep-portrait-heading"><h2>我的数字人</h2>${ready?'<span class="rep-video-ready">视频已就绪</span>':''}</div>
+   <h2>我的数字人</h2>
    <button class="text-btn" data-page="avatar">查看详情 ${icon('chevron')}</button>
   </div></section>
   <section class="rep-overview" aria-labelledby="rep-overview-title"><div class="section-head"><h2 id="rep-overview-title">项目概览</h2>${periodControl()}</div>${overviewCharts(events)}</section>
