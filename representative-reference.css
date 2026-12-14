@@ -154,14 +154,44 @@ body:is([data-page="feature"], [data-page="doctor"]) #main { padding-bottom: cal
 .rw-video-card-stats small, .rw-video-metrics span, .rw-doctor-metrics dt { color: var(--rep-muted); font-size: .75rem; font-weight: 400; }
 body[data-page="videoDetail"] { --rep-player-surroundings: 220px; }
 .rw-video-detail-media, .rw-video-detail-reach { padding: 14px; }
+.rw-player-frame { position: relative; overflow: hidden; border-radius: 9px; background: #1a191a; }
 .rw-video-detail-media .rw-video {
   --rep-player-viewport: var(--mobile-view-height, 100vh);
-  width: 100%; height: auto; aspect-ratio: 9/16; object-fit: contain; border-radius: 9px; background: #1a191a;
+  display: block; width: 100%; height: auto; aspect-ratio: 9/16; object-fit: contain; background: #1a191a;
   /* Reserve room for the header, playback options and fixed invite button. */
   max-height: min(640px, calc(var(--rep-player-viewport) * .72), max(112px, calc(var(--rep-player-viewport) - var(--rep-player-surroundings) - var(--safe-top) - var(--safe-bottom))));
 }
-.rw-player-options { padding: 4px 0; color: var(--rep-muted); font-size: .75rem; }
-.rw-player-options input[type="range"] { width: clamp(43px, 15vw, 76px); accent-color: var(--rep-orange); }
+.rw-player-tap { position: absolute; inset: 0; display: grid; width: 100%; height: 100%; place-items: center; padding: 0; border: 0; background: transparent; color: #fff; box-shadow: none; cursor: pointer; }
+.rw-player-tap:active { transform: none; }
+.rw-player-tap:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
+.rw-player-tap span { display: grid; width: 62px; height: 62px; place-items: center; border: 1px solid #ffffff4d; border-radius: 50%; background: #171717a1; box-shadow: 0 3px 10px #0003; }
+.rw-player-tap svg { width: 27px; height: 27px; margin-left: 2px; fill: currentColor; }
+.rw-player.is-playing .rw-player-tap span { visibility: hidden; }
+.rw-player-options { display: grid; grid-template-columns: 44px 44px minmax(0, 1fr) 44px 44px; align-items: center; gap: 2px; min-height: 52px; margin-top: 4px; }
+.rw-player-options[hidden], .rw-player-tap[hidden], .rw-player-settings-panel label[hidden] { display: none; }
+.rw-player-icon, .rw-player-settings summary { display: grid; width: 44px; height: 44px; place-items: center; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--rep-ink); box-shadow: none; cursor: pointer; }
+.rw-player-icon svg { width: 20px; height: 20px; }
+.rw-player-toggle, .rw-player-mute[aria-pressed="false"] { background: var(--rep-peach); color: var(--rep-orange-ink); }
+.rw-player-toggle[aria-label="播放"] svg, .rw-player-toggle[aria-label="重播"] svg { fill: currentColor; }
+.rw-player-timeline { display: grid; gap: 1px; min-width: 0; padding-inline: 4px; }
+.rw-player-progress { display: block; appearance: none; width: 100%; height: 22px; min-width: 0; margin: 0; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.rw-player-progress::-webkit-slider-runnable-track { height: 4px; border-radius: 4px; background: linear-gradient(90deg, var(--rep-orange) var(--rw-progress, 0%), #eee1d8 var(--rw-progress, 0%)); }
+.rw-player-progress::-webkit-slider-thumb { appearance: none; width: 12px; height: 12px; margin-top: -4px; border: 0; border-radius: 50%; background: var(--rep-orange); }
+.rw-player-progress::-moz-range-track { height: 4px; border-radius: 4px; background: #eee1d8; }
+.rw-player-progress::-moz-range-progress { height: 4px; border-radius: 4px; background: var(--rep-orange); }
+.rw-player-progress::-moz-range-thumb { width: 12px; height: 12px; border: 0; border-radius: 50%; background: var(--rep-orange); }
+.rw-player-times { display: flex; justify-content: space-between; gap: 3px; color: var(--rep-muted); font-size: .625rem; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.rw-player-settings { position: relative; }
+.rw-player-settings summary { list-style: none; font-size: .8125rem; font-weight: 600; }
+.rw-player-settings summary::-webkit-details-marker { display: none; }
+.rw-player-settings[open] summary { background: var(--rep-peach); color: var(--rep-orange-ink); }
+.rw-player-settings-panel { position: absolute; z-index: 2; right: 0; bottom: calc(100% + 6px); display: grid; gap: 6px; width: 170px; padding: 9px 11px; border: 1px solid var(--rep-line); border-radius: 11px; background: #fff; color: var(--rep-ink); box-shadow: 0 5px 18px #1a171c26; }
+.rw-player-settings-panel label { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; font-size: .8125rem; }
+.rw-player-settings-panel select { width: 69px; min-height: 44px; padding: 5px; }
+.rw-player-settings-panel input[type="range"] { width: 84px; height: 44px; accent-color: var(--rep-orange); }
+.rw-player:fullscreen { display: grid; grid-template-rows: minmax(0, 1fr) auto; padding: 0 max(10px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(10px, env(safe-area-inset-left)); background: #1a191a; }
+.rw-player:fullscreen .rw-video { height: 100%; max-height: none; }
+.rw-player:fullscreen .rw-player-options { padding-inline: 5px; border-radius: 9px; background: #fff; }
 .rw-library-title { margin: 4px 0 0; color: var(--rep-ink); font-size: 1rem; font-weight: 650; }
 .rw-video-detail-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin: 6px 0 0; }
 .rw-library-time { margin: 0; color: var(--rep-muted); font-size: .75rem; }
@@ -178,6 +208,7 @@ body[data-page="videoDetail"] { --rep-player-surroundings: 220px; }
 }
 
 /* Video forwarding. */
+.rw-avatar-sprite { background-image: url('assets/share-contact-avatars.webp'); background-position: var(--rw-avatar-position); background-size: 300% 300%; background-repeat: no-repeat; }
 body[data-page="shareVideo"] {
   --share-bg: #ececec;
   --share-surface: #fefefe;
@@ -211,7 +242,7 @@ body[data-page="shareVideo"] main:has(.rw-share-dock) { padding-bottom: calc(83p
 .rw-share-shortcut, .rw-share-contact { border: 0; background: transparent; color: var(--share-ink); text-align: start; font: inherit; box-shadow: none; }
 .rw-share-shortcut { position: relative; display: grid; flex: 0 0 56px; justify-items: center; align-content: start; gap: 6px; width: 56px; padding: 0; text-align: center; }
 .rw-share-shortcut .rw-share-contact-label { max-width: 100%; color: var(--share-muted); font-size: .75rem; line-height: 1.35; }
-.rw-share-avatar { display: block; width: 40px; aspect-ratio: 1; border-radius: 8px; background: var(--share-line) url('assets/share-contact-avatars.webp') var(--share-avatar-position) / 300% 300% no-repeat; }
+.rw-share-avatar { display: block; width: 40px; aspect-ratio: 1; border-radius: 8px; background-color: var(--share-line); }
 .rw-share-shortcut .rw-share-avatar { width: 54px; border-radius: 10px; }
 .rw-share-directory { overflow: hidden; margin: 14px calc(-1 * var(--rep-gutter)) 0; border-radius: 16px 16px 0 0; background: var(--share-surface); }
 .rw-share-directory > header { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 53px; padding-inline: var(--rep-gutter); background: var(--share-header); border-bottom: 1px solid var(--share-line); }
@@ -252,9 +283,7 @@ body[data-page="insights"] .search-field input::placeholder, #doctor-note::place
 .rw-insight-open .doctor-card-top, .rw-doctor-analysis .doctor-card-top { display: flex; align-items: center; justify-content: flex-start; gap: 10px; }
 .rw-insight-open .doctor-card-top { margin-bottom: 11px; padding: 0 80px 11px 0; border-bottom: 1px solid var(--rep-line); }
 .rw-insight-identity { min-width: 0; }
-.rw-insight-avatar { display: grid; flex: 0 0 40px; width: 40px; height: 40px; place-items: center; overflow: hidden; border: 1px solid var(--rep-line); border-radius: 50%; background: var(--rep-peach); color: var(--rep-orange-ink); }
-.rw-insight-avatar svg { width: 20px; height: 20px; }
-.rw-insight-avatar img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.rw-insight-avatar { flex: 0 0 40px; width: 40px; height: 40px; border: 1px solid var(--rep-line); border-radius: 50%; background-color: var(--rep-peach); }
 .rw-insight-card .doctor-card-top h3, .rw-doctor-analysis .doctor-card-top h3 { margin: 0; font-size: 1.0625rem; font-weight: 650; line-height: 1.4; }
 .rw-insight-affiliation { color: var(--rep-muted); font-size: .8125rem; font-weight: 400; }
 .doctor-meta, .rw-insight-card .qa-count, .rw-question-meta { color: var(--rep-muted); font-size: .8125rem; }

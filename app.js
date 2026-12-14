@@ -112,17 +112,12 @@ function insightDoctors(){
   .sort((a,b)=>b.created.localeCompare(a.created));
 }
 const doctorUserId=doctor=>doctor.userId||doctor.id;
-function doctorAvatar(doctor){
- let avatar;
- try{avatar=JSON.parse(localStorage.getItem(`medlink-video-desk-${doctor.id}:doctor`))?.avatar;}catch{}
- if(avatar==='assets/wechat-profile.png')return '../knowdrug-doctor/'+avatar;
- return typeof avatar==='string'&&/^data:image\/(?:webp|png|jpeg);base64,/i.test(avatar)?avatar:'';
-}
 function doctorCardHeading(doctor,label){
- const avatar=doctorAvatar(doctor);
+ const sampleIndex=DOCTORS.findIndex(item=>item.id===doctor.id);
+ const avatarIndex=sampleIndex>=0?sampleIndex:Array.from(doctor.id).reduce((index,character)=>(index*31+character.codePointAt(0))%9,0);
  const affiliation=doctor.hospital&&doctor.department?`（${doctor.hospital} ${doctor.department}）`:'';
  return `<div class="doctor-card-top">
-  <span class="rw-insight-avatar" aria-hidden="true">${avatar?`<img src="${esc(avatar)}" alt="" loading="lazy">`:icon('person')}</span>
+  <span class="rw-insight-avatar rw-avatar-sprite" style="--rw-avatar-position:${RepWorkspace.avatarPosition(avatarIndex)}" aria-hidden="true"></span>
   <div class="rw-insight-identity"><h3>${esc(label)}${affiliation?`<span class="rw-insight-affiliation">${esc(affiliation)}</span>`:''}</h3><div class="doctor-meta">注册于 <time datetime="${esc(doctor.created)}">${esc(formatDate(doctor.created))}</time></div></div>
  </div>`;
 }
@@ -201,6 +196,7 @@ function render(){
  const workspace=RepWorkspace.render(page,params);
  const view={home,insights,stats,doctor:doctorDetail,feature:featureDetail}[page];
  $('#main').innerHTML=workspace??view();
+ if(page==='videoDetail')RepWorkspace.mountVideoPlayer();
  $('#screen-title').textContent=page==='feature'?featureName(params.type):names[page];
  $('#back').setAttribute('aria-label',page==='shareVideo'?'关闭':'返回');
  $('#profile img').src=published.photo;$('#profile img').alt=published.name;

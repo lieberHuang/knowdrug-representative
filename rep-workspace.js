@@ -18,6 +18,7 @@ const RepWorkspace=(()=>{
  const fullDate=at=>new Date(at).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false});
  const shortDate=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'});
  const glyph=name=>`<svg aria-hidden="true"><use href="#i-${name}"/></svg>`;
+ const avatarPosition=index=>`${index%3*50}% ${Math.floor(index/3)%3*50}%`;
  const button=(action,text,secondary=false)=>`<button type="button" class="${secondary?'secondary-button':'primary-button'}" data-rw="${action}">${text}</button>`;
  const currentRepId=()=>profile?.id||'';
  const demoEvents=()=>currentRepId()?SaishengDemo.read('events',[]).filter(event=>event.repId===currentRepId()):[];
@@ -66,12 +67,134 @@ const RepWorkspace=(()=>{
   }).join('')}</ul>`;
  }
  function videoPreview(record){
-  return `<video id="rw-library-video" class="rw-video rw-template-video" controls controlslist="nodownload" playsinline preload="metadata" poster="${e(videoPoster(record))}" src="${e(videoSource(record))}" data-fallback-src="${e(videoFallback(record))}" aria-label="${e(videoTitle(record))}"></video>
-   <div class="rw-player-options">
-    <label>倍速 <select id="rw-playback-rate" class="rw-input">${[0.5,1,1.25,1.5,2].map(rate=>`<option value="${rate}" ${rate===1?'selected':''}>${rate}×</option>`).join('')}</select></label>
-    <label>音量 <input id="rw-playback-volume" type="range" min="0" max="1" step="0.05" value="1"></label>
-    <button type="button" class="text-btn" data-rw="video-fullscreen">全屏</button>
-   </div>`;
+  return `<div class="rw-player" id="rw-library-player">
+   <div class="rw-player-frame">
+    <video id="rw-library-video" class="rw-video rw-template-video" controls controlslist="nodownload" playsinline preload="metadata" poster="${e(videoPoster(record))}" src="${e(videoSource(record))}" data-fallback-src="${e(videoFallback(record))}" aria-label="${e(videoTitle(record))}"></video>
+    <button type="button" class="rw-player-tap" aria-label="播放视频" hidden><span>${glyph('play')}</span></button>
+   </div>
+   <div class="rw-player-options" role="group" aria-label="视频播放控件" hidden>
+    <button type="button" class="rw-player-icon rw-player-toggle" aria-label="播放">${glyph('play')}</button>
+    <button type="button" class="rw-player-icon rw-player-mute" aria-label="声音" aria-pressed="true" title="静音">${glyph('volume')}</button>
+    <div class="rw-player-timeline">
+     <input class="rw-player-progress" aria-label="视频进度" type="range" min="0" max="0" step="0.1" value="0" disabled>
+     <span class="rw-player-times" aria-hidden="true"><span class="rw-player-current">0:00</span><span class="rw-player-duration">0:00</span></span>
+    </div>
+    <details id="rw-player-settings" class="rw-player-settings">
+     <summary aria-label="播放设置" title="播放设置"><span class="rw-player-rate">1×</span></summary>
+     <div class="rw-player-settings-panel">
+      <label>播放倍速 <select class="rw-input rw-player-rate-input">${[0.5,1,1.25,1.5,2].map(rate=>`<option value="${rate}" ${rate===1?'selected':''}>${rate}×</option>`).join('')}</select></label>
+      <label class="rw-player-volume-setting">音量 <input class="rw-player-volume-input" type="range" min="0" max="1" step="0.05" value="1"></label>
+     </div>
+    </details>
+    <button type="button" class="rw-player-icon rw-player-fullscreen" aria-label="全屏" title="全屏">${glyph('fullscreen')}</button>
+   </div>
+  </div>`;
+ }
+ function playerTime(seconds){
+  const total=Number.isFinite(seconds)?Math.max(0,Math.floor(seconds)):0;
+  return `${Math.floor(total/60)}:${String(total%60).padStart(2,'0')}`;
+ }
+ function mountVideoPlayer(){
+  const player=document.getElementById('rw-library-player');
+  if(!player)return;
+  const find=selector=>player.querySelector(selector);
+  const video=find('video'), tap=find('.rw-player-tap'), toggle=find('.rw-player-toggle');
+  const sound=find('.rw-player-mute'), volume=find('.rw-player-volume-input');
+  const settings=find('.rw-player-settings'), settingsToggle=settings.querySelector('summary');
+  const rate=find('.rw-player-rate-input'), rateLabel=find('.rw-player-rate');
+  const progress=find('.rw-player-progress'), current=find('.rw-player-current'), duration=find('.rw-player-duration');
+  let lastVolume=video.volume||1;
+  video.volume=.5;
+  find('.rw-player-volume-setting').hidden=video.volume!==.5;
+  video.volume=lastVolume;
+
+  function syncPlayback(){
+   const playing=!video.paused&&!video.ended;
+   player.classList.toggle('is-playing',playing);
+   tap.setAttribute('aria-label',playing?'暂停视频':video.ended?'重播视频':'播放视频');
+   toggle.setAttribute('aria-label',playing?'暂停':video.ended?'重播':'播放');
+   toggle.innerHTML=glyph(playing?'pause':'play');
+  }
+  function togglePlayback(){
+   if(!video.paused&&!video.ended){video.pause();return;}
+   if(video.ended)video.currentTime=0;
+   video.play().catch(err=>{if(err.name!=='AbortError')host.toast('视频暂时无法播放，请重试');});
+  }
+  function syncVolume(){
+   if(video.volume>0)lastVolume=video.volume;
+   const muted=video.muted||video.volume===0;
+   sound.setAttribute('aria-pressed',String(!muted));
+   sound.title=muted?'恢复声音':'静音';
+   sound.innerHTML=glyph(muted?'muted':'volume');
+   volume.value=muted?0:video.volume;
+  }
+  function syncTimeline(){
+   const length=Number.isFinite(video.duration)?video.duration:0;
+   const time=video.seeking?Number(progress.value):video.currentTime;
+   progress.max=length;
+   progress.disabled=length===0;
+   progress.value=time;
+   progress.style.setProperty('--rw-progress',`${length?time/length*100:0}%`);
+   current.textContent=playerTime(time);
+   duration.textContent=playerTime(length);
+   progress.setAttribute('aria-valuetext',`${current.textContent} / ${duration.textContent}`);
+  }
+  function syncRate(){
+   rate.value=String(video.playbackRate);
+   rateLabel.textContent=`${video.playbackRate}×`;
+  }
+  tap.addEventListener('click',togglePlayback);
+  toggle.addEventListener('click',togglePlayback);
+  sound.addEventListener('click',()=>{
+   if(video.muted||video.volume===0){
+    if(video.volume===0)video.volume=lastVolume;
+    video.muted=false;
+   }else video.muted=true;
+   syncVolume();
+  });
+  volume.addEventListener('input',()=>{
+   video.volume=Number(volume.value);
+   video.muted=video.volume===0;
+   syncVolume();
+  });
+  progress.addEventListener('input',()=>{
+   if(!progress.disabled){video.currentTime=Number(progress.value);syncTimeline();}
+  });
+  rate.addEventListener('change',()=>{video.playbackRate=Number(rate.value);settings.open=false;settingsToggle.focus();});
+  settings.addEventListener('keydown',event=>{
+   if(event.key==='Escape'&&settings.open){settings.open=false;settingsToggle.focus();}
+  });
+  const fullscreen=find('.rw-player-fullscreen');
+  fullscreen.addEventListener('click',async()=>{
+   try{
+    if(document.fullscreenElement===player)await document.exitFullscreen();
+    else if(player.requestFullscreen&&document.fullscreenEnabled)await player.requestFullscreen();
+    else if(video.webkitEnterFullscreen){video.controls=true;video.webkitEnterFullscreen();}
+    else host.toast('当前浏览器不支持视频全屏');
+   }catch{video.controls=false;host.toast('暂时无法进入全屏');}
+  });
+  player.addEventListener('fullscreenchange',()=>{
+   const label=document.fullscreenElement===player?'退出全屏':'全屏';
+   fullscreen.setAttribute('aria-label',label);
+   fullscreen.title=label;
+  });
+  video.addEventListener('webkitendfullscreen',()=>{video.controls=false;});
+  for(const event of ['play','pause','ended'])video.addEventListener(event,syncPlayback);
+  for(const event of ['loadedmetadata','durationchange','timeupdate','seeked','emptied'])video.addEventListener(event,syncTimeline);
+  video.addEventListener('volumechange',syncVolume);
+  video.addEventListener('ratechange',syncRate);
+  video.addEventListener('error',()=>{
+   const fallback=video.dataset.fallbackSrc;
+   if(fallback&&video.src!==fallback){delete video.dataset.fallbackSrc;video.src=fallback;}
+  });
+
+  video.controls=false;
+  tap.hidden=false;
+  find('.rw-player-options').hidden=false;
+  syncPlayback();
+  syncVolume();
+  syncTimeline();
+  syncRate();
  }
  function richScript(script){
   const text=String(script||'').trim();
@@ -226,9 +349,8 @@ const RepWorkspace=(()=>{
  }
  function shareContact(chat,shortcut=false){
   const selected=shareSelection.has(chat.id);
-  const position=(chat.avatar%3)*50+'% '+Math.floor(chat.avatar/3)*50+'%';
   return `<button type="button" class="${shortcut?'rw-share-shortcut':'rw-share-contact'}" data-rw-contact="${chat.id}" ${shareMulti?`aria-pressed="${selected}"`:''}>
-    <span class="rw-share-avatar" style="--share-avatar-position:${position}" aria-hidden="true"></span>
+    <span class="rw-share-avatar rw-avatar-sprite" style="--rw-avatar-position:${avatarPosition(chat.avatar)}" aria-hidden="true"></span>
     <span class="rw-share-contact-label"><span>${e(chat.name)}</span>${shortcut?'':`<small>${chat.id}</small>`}</span>
     ${shareMulti?`<span class="rw-share-check" aria-hidden="true">${glyph('check')}</span>`:'<span aria-hidden="true"></span>'}
    </button>`;
@@ -485,6 +607,8 @@ const RepWorkspace=(()=>{
   if(active||!sessionStorage.getItem(signedOutKey))signInWithWeCom(active||SaishengDemo.primaryRep);
   setVisibility();
   document.addEventListener('click',event=>{
+   const settings=document.getElementById('rw-player-settings');
+   if(settings?.open&&!settings.contains(event.target))settings.open=false;
    const target=event.target.closest('button');
    if(!target)return;
    if(target.dataset.rw==='phone-login'){openPhoneLogin();return;}
@@ -532,13 +656,6 @@ const RepWorkspace=(()=>{
     }
     if(rw==='finish-share'){host.closeThen(host.back);return;}
    }
-   if(rw==='video-fullscreen'){
-    const video=document.getElementById('rw-library-video');
-    if(video?.requestFullscreen)video.requestFullscreen().catch(error);
-    else if(video?.webkitEnterFullscreen)video.webkitEnterFullscreen();
-    else host.toast('当前浏览器不支持视频全屏');
-    return;
-   }
    if(rw==='sync'){updateVideoStats();host.toast('播放情况已刷新');return;}
    if(rw==='agreements'){host.closeThen(()=>host.go('agreements'));return;}
    if(rw==='logout'){logout();return;}
@@ -562,14 +679,7 @@ const RepWorkspace=(()=>{
   });
   document.addEventListener('input',event=>{
    if(event.target.id==='rw-share-search'){filterShareContacts(event.target);return;}
-   if(event.target.id==='rw-playback-volume'){
-    const video=document.getElementById('rw-library-video');
-    if(video){video.volume=Number(event.target.value);video.muted=video.volume===0;}
-   }
    if(event.target.id==='rw-query'){query=event.target.value;expertDrafts[expertKey]=query;}
-  });
-  document.addEventListener('change',event=>{
-   if(event.target.id==='rw-playback-rate')document.getElementById('rw-library-video').playbackRate=Number(event.target.value);
   });
   document.addEventListener('submit',event=>{
    if(event.target.id==='rw-chat-form'){event.preventDefault();askKnowledge(document.getElementById('rw-query').value);}
@@ -616,5 +726,5 @@ const RepWorkspace=(()=>{
    const next=document.getElementById('rw-query');next?.focus({preventScroll:true});next?.setSelectionRange(...selection);
   }
  }
- return {init,render,homeVideos,demoEvents,demoDoctors,doctorNote,currentRepId,myMarkup};
+ return {init,render,mountVideoPlayer,avatarPosition,homeVideos,demoEvents,demoDoctors,doctorNote,currentRepId,myMarkup};
 })();

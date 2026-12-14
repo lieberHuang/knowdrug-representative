@@ -193,11 +193,6 @@ dialog.rw-loading{background:#fffaf6;box-shadow:0 16px 65px #5d342023}dialog.rw-
 .rw-script-choices { display: grid; gap: 10px; }
 .rw-script-choices .rw-link-row { padding: 14px; align-items: center; }
 .rw-script-choices small { display: block; margin-top: 5px; color: #745e51; }
-.rw-player-options { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding: 10px 0; font-size: 13px; }
-.rw-player-options label { display: flex; align-items: center; gap: 5px; }
-.rw-player-options select { width: auto; min-height: 44px; padding: 6px; }
-.rw-player-options input[type="range"] { width: 70px; height: 44px; accent-color: var(--rw-green); }
-.rw-player-options button { min-height: 44px; margin-left: auto; }
 .rw-video-filing { font-size: 12px; color: #745e51; overflow-wrap: anywhere; }
 .rw-video-script { margin-top: 14px; padding: 12px; border-radius: 12px; background: var(--rw-soft); overflow-wrap: anywhere; }
 .rw-video-script h3 { margin: 0 0 6px; }
