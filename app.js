@@ -298,6 +298,8 @@ document.addEventListener('change',event=>{
 
 });
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopSpeech();});
-RepWorkspace.init({profile:()=>published,back:()=>history.back(),go:(target,paramsOrReplace=false)=>navigate(target,typeof paramsOrReplace==='object'?paramsOrReplace:{},false,paramsOrReplace===true),refresh:()=>renderKeepScroll(),toast,modal:openSheet,closeThen:action=>{if($('#sheet').open){afterSheetClose=action;$('#sheet').close();}else action();},updateProfile:p=>{published={...published,name:p.name,photo:p.photo};$('#profile img').src=p.photo;$('#profile img').alt=p.name;}});
-if(initialDoctor)navigate('doctor',{id:initialDoctor},false,true);
-else render();
+VideoDesk.ready.then(()=>{
+ RepWorkspace.init({profile:()=>published,back:()=>history.back(),go:(target,paramsOrReplace=false)=>navigate(target,typeof paramsOrReplace==='object'?paramsOrReplace:{},false,paramsOrReplace===true),refresh:()=>renderKeepScroll(),toast,modal:openSheet,closeThen:action=>{if($('#sheet').open){afterSheetClose=action;$('#sheet').close();}else action();},updateProfile:p=>{published={...published,name:p.name,photo:p.photo};$('#profile img').src=p.photo;$('#profile img').alt=p.name;}});
+ if(initialDoctor)navigate('doctor',{id:initialDoctor},false,true);
+ else render();
+});
