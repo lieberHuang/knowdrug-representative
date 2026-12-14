@@ -219,7 +219,7 @@ const RepWorkspace=(()=>{
    <img src="${e(videoPoster(record))}" alt="" loading="lazy">
    <span class="rw-video-row-copy">
     <strong>${e(title)}</strong>
-    <span class="rw-video-row-meta"><time datetime="${e(record.at)}">${inLibrary?fullDate(record.at):shortDate.format(new Date(record.at))}</time><b class="rw-video-kind">${e(videoTag(record))}</b>${inLibrary?'<b class="rw-video-status">已下发</b>':''}</span>
+    <span class="rw-video-row-meta"><time datetime="${e(record.at)}">${inLibrary?fullDate(record.at):shortDate.format(new Date(record.at))}</time><b class="rw-video-kind">${e(videoTag(record))}</b></span>
     ${inLibrary?`<span class="rw-video-row-brief">${e(record.description||title)}</span>`:''}
    </span>
    ${inLibrary?`<span class="rw-row-chevron" aria-hidden="true">${glyph('chevron')}</span>`:''}
@@ -241,7 +241,7 @@ const RepWorkspace=(()=>{
     ${videoPreview(current)}
     ${current.type==='interaction'?`<p class="rw-video-filing">备案号：${e(current.filingNumber||'待配置')}</p>`:''}
     <h2 class="rw-library-title">${e(videoTitle(current))}</h2>
-    <div class="rw-video-detail-heading"><time class="rw-library-time" datetime="${e(current.at)}">下发时间 ${fullDate(current.at)}</time><span class="rw-video-kind">${e(videoTag(current))}</span><span class="rw-video-status">已下发</span></div>
+    <div class="rw-video-detail-heading"><time class="rw-library-time" datetime="${e(current.at)}">下发时间 ${fullDate(current.at)}</time><span class="rw-video-kind">${e(videoTag(current))}</span></div>
     ${current.description?`<div class="rw-video-script" aria-label="剧本">${richScript(current.description)}</div>`:''}
    </section>
    <section class="panel rw-card rw-video-detail-reach"><div class="rw-heading"><h3>医生查看情况</h3><button class="text-btn" data-rw="sync">刷新</button></div><div id="rw-library-stats">${videoStatsMarkup(current)}</div><div id="rw-library-doctors">${videoDoctorsMarkup(current)}</div></section><div class="rw-video-invite-dock">${button('video-invite','邀请医生')}</div>`;
