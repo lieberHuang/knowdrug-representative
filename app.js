@@ -90,7 +90,7 @@ function scrollOverviewTo(index,animate=true){const track=$('#overview-charts'),
 function moduleRows(events,onlyClinical=false){const items=onlyClinical?MODULES.filter(m=>m.id!=='qa'):MODULES;const max=Math.max(1,...items.map(m=>typeCount(events,m.id)));return items.map(m=>{const total=typeCount(events,m.id);const doctors=countDoctors(events.filter(e=>e.type===m.id));return `<button class="module-row" data-feature="${m.id}"><span class="module-icon">${icon(m.icon)}</span><div><h3>${m.name}</h3><div class="module-bar"><i style="width:${total/max*100}%"></i></div></div><strong>${total}</strong><span class="chevron">›</span></button>`;}).join('');}
 function photo(profile,cls='',alt='数字人形象'){return `<img class="${cls}" src="${esc(profile.photo)}" alt="${esc(alt)}">`;}
 function home(){
- const {events,reference}=projectOverview();
+ const {events}=projectOverview();
  const hour=Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Shanghai',hour:'numeric',hour12:false}).format(new Date()));
  const greeting=hour<11?'上午好':hour<14?'中午好':'晚上好';
  const ready=VideoDesk.videos(RepWorkspace.currentRepId()).length>0;
@@ -99,7 +99,7 @@ function home(){
    <div class="rep-portrait-heading"><h2>我的数字人</h2>${ready?'<span class="rep-video-ready">视频已就绪</span>':''}</div>
    <button class="text-btn" data-page="avatar">查看详情 ${icon('chevron')}</button>
   </div></section>
-  <section class="rep-overview" aria-labelledby="rep-overview-title"><div class="section-head"><div class="rep-data-heading"><h2 id="rep-overview-title">项目概览</h2>${reference?overviewReferenceBadge:''}</div>${periodControl()}</div>${overviewCharts(events)}</section>
+  <section class="rep-overview" aria-labelledby="rep-overview-title"><div class="section-head"><h2 id="rep-overview-title">项目概览</h2>${periodControl()}</div>${overviewCharts(events)}</section>
   ${RepWorkspace.homeVideos()}`;
 }
 function doctorAccounts(){
