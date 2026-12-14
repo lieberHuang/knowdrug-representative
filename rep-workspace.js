@@ -323,7 +323,9 @@ const RepWorkspace=(()=>{
   if(!record){host.toast('暂无可分享的视频');return;}
   inviteVideoId=record.id;
   document.getElementById('rw-library-video')?.pause();
-  host.modal('邀请医生',`<div class="rw-invite-video rw-invite-preview"><img src="${e(videoPoster(record))}" alt=""><div><strong>${e(record.title)}</strong><time>${fullDate(record.at)}</time></div></div><div class="rw-invite-share-actions">${button('share-doctor','分享')}${button('copy-invite','复制链接',true)}</div>`);
+  host.modal('邀请医生',`<div class="rw-invite-video rw-invite-preview"><img src="${e(videoPoster(record))}" alt=""><div><strong>${e(record.title)}</strong><time>${fullDate(record.at)}</time></div></div>
+   <p class="rw-invite-notice">本视频<strong>仅限转发给医生</strong>（医疗卫生专业人士）作学术交流使用，请不要转发给患者、家属或发布到朋友圈、视频号等公开平台；也请勿剪辑修改，保持原片完整。采用一对一发送给医生本人即可。如医生希望转给他人，麻烦委婉说明本内容仅面向医生。感谢配合</p>
+   <div class="rw-invite-share-actions">${button('share-doctor','分享',true)}${button('copy-invite','复制链接')}</div>`,'invite');
  }
  function newInvitations(record,recipientIds=['']){
   const created=new Date().toISOString();

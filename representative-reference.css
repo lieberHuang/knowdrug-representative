@@ -206,6 +206,11 @@ body[data-page="videoDetail"] { --rep-player-surroundings: 220px; }
 }
 
 /* Video forwarding. */
+#sheet[data-variant="invite"] .rw-invite-preview { border: 0; background: #fff; }
+#sheet-body .rw-invite-notice { margin: 14px 0 0; color: var(--rep-muted); font-size: .875rem; line-height: 1.65; }
+.rw-invite-notice strong { color: var(--rep-ink); font-weight: 650; }
+#sheet[data-variant="invite"] .rw-invite-share-actions { margin-top: 16px; }
+#sheet[data-variant="invite"] .rw-invite-share-actions .secondary-button { border-color: var(--rep-orange); background: #fff; color: var(--rep-orange-ink); }
 .rw-avatar-sprite { background-image: url('assets/share-contact-avatars.webp'); background-position: var(--rw-avatar-position); background-size: 300% 300%; background-repeat: no-repeat; }
 body[data-page="shareVideo"] {
   --share-bg: #ececec;
