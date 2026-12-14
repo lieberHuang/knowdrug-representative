@@ -195,9 +195,11 @@ const RepWorkspace=(()=>{
   document.getElementById('rw-library-video')?.pause();
   host.modal('邀请医生',`<div class="rw-invite-video rw-invite-preview"><img src="${e(videoPoster(record))}" alt=""><div><strong>${e(record.title)}</strong><time>${fullDate(record.at)}</time></div></div><div class="rw-invite-share-actions">${button('share-doctor','分享')}${button('copy-invite','复制链接',true)}</div>`);
  }
- function newInvitation(record){
+ function newInvitation(record,recipientId){
   const token=SaishengDemo.uid();
-  SaishengDemo.update('invitations',{},items=>({...items,[token]:{repId:profile.id,videoId:record.id,created:new Date().toISOString()}}));
+  const invitation={repId:profile.id,videoId:record.id,created:new Date().toISOString()};
+  if(recipientId)invitation.recipientId=recipientId;
+  SaishengDemo.update('invitations',{},items=>({...items,[token]:invitation}));
   return token;
  }
  function invitationURL(token){
@@ -205,21 +207,57 @@ const RepWorkspace=(()=>{
   url.searchParams.set('invite',token);
   return url.href;
  }
- function simulateShare(record){
-  host.modal('模拟微信分享',`<div class="rw-invite-video"><img src="${e(videoPoster(record))}" alt=""><strong>${e(record.title)}</strong></div>
-   <p>模拟选择联系人并发送视频卡片。</p><div class="rw-invite-share-actions">${button('back-invitation','取消',true)}${button('simulate-send','发送给演示联系人')}</div>`);
+ function shareContacts(){
+  return [...demoDoctors().filter(doctor=>doctor.enabled&&!doctor.closedAt),...host.doctors];
  }
- function showShareSuccess(token){
-  host.modal('分享成功',`<div class="rw-invite-share-actions">${button('finish-share','完成',true)}<button type="button" class="primary-button" data-copy-shared-invite="${e(token)}">复制此次邀请链接</button></div>`);
+ const contactName=doctor=>doctorNote(doctor.id)||doctor.name||doctor.id;
+ function sharePage(video){
+  if(!video)return '<div class="rw-empty">暂无可分享的视频</div>';
+  const rows=shareContacts().map(doctor=>{
+   const name=contactName(doctor), photo=host.doctorAvatar(doctor);
+   const initial=Array.from(name)[0];
+   const terms=[name,doctor.userId,doctor.id,doctor.hospital,doctor.department].filter(Boolean).join(' ').toLowerCase();
+   return `<li data-share-contact="${e(terms)}"><label class="rw-share-contact">
+    <span class="rw-share-avatar" aria-hidden="true">${photo?`<img src="${e(photo)}" alt="" loading="lazy">`:/\p{Script=Han}/u.test(initial)?e(initial):glyph('person')}</span>
+    <span class="rw-share-contact-name">${e(name)}</span>
+    <input type="radio" name="recipient" value="${e(doctor.id)}" required>
+   </label></li>`;
+  }).join('');
+  return `<div class="rw-share-card"><img src="${e(videoPoster(video))}" alt=""><div><p>视频卡片</p><h2>${e(video.title)}</h2></div></div>
+   <label class="rw-share-search">${glyph('search')}<input type="search" id="rw-share-search" aria-label="搜索联系人" placeholder="搜索联系人" autocomplete="off" enterkeyhint="search"></label>
+   <form id="rw-share-form" data-video-id="${e(video.id)}">
+   <section class="rw-share-directory" aria-labelledby="rw-share-directory-title">
+    <h2 id="rw-share-directory-title">联系人</h2><ul>${rows}</ul><p id="rw-share-empty" role="status" ${rows?'hidden':''}>暂无匹配的联系人</p>
+   </section>
+   <div class="rw-share-dock"><button type="submit" class="primary-button" disabled>发送</button></div>
+  </form>`;
+ }
+ function filterShareContacts(input){
+  const form=document.getElementById('rw-share-form'), term=input.value.trim().toLowerCase();
+  let matches=0;
+  for(const row of form.querySelectorAll('[data-share-contact]')){
+   row.hidden=!row.dataset.shareContact.includes(term);
+   if(!row.hidden)matches++;
+   else row.querySelector('input').checked=false;
+  }
+  form.querySelector('#rw-share-empty').hidden=matches>0;
+  form.querySelector('button[type="submit"]').disabled=!form.elements.recipient.value;
+ }
+ function sendShare(form){
+  const video=orderedVideos().find(record=>record.id===form.dataset.videoId);
+  const contact=shareContacts().find(doctor=>doctor.id===form.elements.recipient.value);
+  if(!video||!contact){host.toast('请重新选择视频和联系人');return;}
+  const token=newInvitation(video,contact.id);
+  host.modal('邀请链接已生成',`<p>收件人 ${e(contactName(contact))}</p><div class="rw-invite-share-actions">${button('finish-share','完成',true)}<button type="button" class="primary-button" data-copy-shared-invite="${e(token)}">复制此次邀请链接</button></div>`);
  }
  async function copyInviteLink(token){
   const url=invitationURL(token);
   try{await navigator.clipboard.writeText(url);}
   catch{
-   host.modal('复制邀请链接',`<textarea class="rw-input" aria-label="邀请链接" rows="5" readonly>${e(url)}</textarea>`);
+   host.modal('复制邀请链接',`<textarea class="rw-input" aria-label="邀请链接" rows="5" readonly>${e(url)}</textarea>${activeRoute==='shareVideo'?`<div class="rw-invite-share-actions">${button('finish-share','完成')}</div>`:''}`);
    return;
   }
-  host.closeThen(()=>host.toast('链接已复制'));
+  host.closeThen(()=>{if(activeRoute==='shareVideo')host.back();host.toast('链接已复制');});
  }
  async function copyVideoInvite(record){
   if(!record||!profile){host.toast('暂无可分享的视频');return;}
@@ -434,21 +472,15 @@ const RepWorkspace=(()=>{
    if(rw==='video-invite'){openInvitation();return;}
    if(rw==='share-doctor'){
     const video=record(inviteVideoId);
-    if(video)simulateShare(video);
+    if(video)host.closeThen(()=>host.go('shareVideo',{id:video.id}));
     return;
    }
    if(rw==='copy-invite'){copyVideoInvite(record(inviteVideoId)).catch(error);return;}
-   if(rw==='back-invitation'){openInvitation(inviteVideoId);return;}
-   if(rw==='simulate-send'){
-    const video=record(inviteVideoId);
-    if(video){try{showShareSuccess(newInvitation(video));}catch(err){error(err);}}
-    return;
-   }
    if(target.dataset.copySharedInvite){
     copyInviteLink(target.dataset.copySharedInvite).catch(error);
     return;
    }
-   if(rw==='finish-share'){host.closeThen(()=>{});return;}
+   if(rw==='finish-share'){host.closeThen(host.back);return;}
    if(rw==='video-fullscreen'){
     const video=document.getElementById('rw-library-video');
     if(video?.requestFullscreen)video.requestFullscreen().catch(error);
@@ -478,6 +510,7 @@ const RepWorkspace=(()=>{
    }
   });
   document.addEventListener('input',event=>{
+   if(event.target.id==='rw-share-search'){filterShareContacts(event.target);return;}
    if(event.target.id==='rw-playback-volume'){
     const video=document.getElementById('rw-library-video');
     if(video){video.volume=Number(event.target.value);video.muted=video.volume===0;}
@@ -485,9 +518,13 @@ const RepWorkspace=(()=>{
    if(event.target.id==='rw-query'){query=event.target.value;expertDrafts[expertKey]=query;}
   });
   document.addEventListener('change',event=>{
+   if(event.target.name==='recipient'&&event.target.form?.id==='rw-share-form'){
+    event.target.form.querySelector('button[type="submit"]').disabled=!event.target.checked;
+   }
    if(event.target.id==='rw-playback-rate')document.getElementById('rw-library-video').playbackRate=Number(event.target.value);
   });
   document.addEventListener('submit',event=>{
+   if(event.target.id==='rw-share-form'){event.preventDefault();try{sendShare(event.target);}catch(err){error(err);}return;}
    if(event.target.id==='rw-chat-form'){event.preventDefault();askKnowledge(document.getElementById('rw-query').value);}
   });
   SaishengDemo.watch(['published-videos','video-requests','video-quota','events','notes','doctors','employment','representatives'],()=>{
@@ -495,7 +532,7 @@ const RepWorkspace=(()=>{
    const updated=VideoDesk.representatives()[profile.id];
    if(updated){profile=updated;host.updateProfile(profile);}
    if(activeRoute==='videoDetail'){updateVideoStats();return;}
-   if(activeRoute!=='knowledge'&&!document.querySelector('dialog[open]'))refresh();
+   if(activeRoute!=='knowledge'&&activeRoute!=='shareVideo'&&!document.querySelector('dialog[open]'))refresh();
   });
  }
  function updateVideoStats(){
@@ -512,6 +549,7 @@ const RepWorkspace=(()=>{
   if(route==='scripts')return scripts();
   if(route==='generationRecords')return generationRecords();
   if(route==='videoDetail'){libraryVideoId=params.id;return videoDetail();}
+  if(route==='shareVideo')return sharePage(orderedVideos().find(video=>video.id===params.id));
   if(route==='knowledge')return knowledge();
   if(route==='agreements')return agreements();
   return null;
