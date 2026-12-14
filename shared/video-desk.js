@@ -26,7 +26,7 @@ const VideoDesk = (() => {
   const gallery = Object.entries(requiredClips).map(([id, clip]) => ({
     id, title: clip.title, type: clip.type, duration: clip.duration, src: asset(clip.file), poster: asset(clip.poster), script: scripts[id], captions
   }));
-  const statusLabels = { submitted: '待生成', generating: '生成中', reviewing: '待审核', rejected: '未通过', published: '已生成' };
+  const statusLabels = { submitted: '待生成', generating: '生成中', reviewing: '待审核', rejected: '未通过', published: '已生成', cancelled: '已取消' };
   const transitions = { submitted: ['generating'], generating: ['reviewing'], reviewing: ['published', 'rejected'], rejected: ['generating'] };
   const month = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit' });
   const initialDate = read('initial-video-date', '');
@@ -191,7 +191,7 @@ const VideoDesk = (() => {
   function quota(repId) {
     const limits = representatives()[repId]?.videoQuota || {};
     const currentMonth = month.format(Date.now());
-    const charged = requests(repId).filter(request => request.status !== 'rejected');
+    const charged = requests(repId).filter(request => !['rejected', 'cancelled'].includes(request.status));
     const narration = charged.filter(request => request.type === 'narration' && month.format(new Date(request.submittedAt)) === currentMonth);
     const interaction = charged.filter(request => request.type === 'interaction');
     return {
@@ -213,6 +213,14 @@ const VideoDesk = (() => {
     };
     update('video-requests', [], records => [record, ...records]);
     return record;
+  }
+
+  function cancelRequest(repId, id) {
+    update('video-requests', [], records => {
+      const request = records.find(item => item.id === id && item.repId === repId);
+      if (!request || request.status !== 'submitted') throw new Error('仅待生成的申请可取消，请查看当前状态。');
+      return records.map(item => item === request ? { ...item, status: 'cancelled' } : item);
+    });
   }
 
   function advanceRequest(id, status, details = {}) {
@@ -239,6 +247,6 @@ const VideoDesk = (() => {
   return {
     ready, get gallery() { return cloud ? [...cloud.clips.values()] : gallery; },
     bundledClip, cloudPlaylist, localVideos, sameSource, representatives, videos, savePlayerSettings, publish, requests, quota,
-    requestVideo, advanceRequest, statusLabels
+    requestVideo, cancelRequest, advanceRequest, statusLabels
   };
 })();

@@ -32,15 +32,16 @@
 .rw-my-menu .rw-link-row {align-items: center; min-height: 48px; padding: 11px 14px}
 .rw-my-menu .rw-link-row b {font-size: 19px; line-height: 1}
 .rw-account-list {margin-top: 2px; padding: 0 16px; list-style: none}
-.rw-generation-record {display: flex; align-items: start; justify-content: space-between; gap: 12px; padding: 16px 0}
 .rw-generation-record + .rw-generation-record, .rw-agreements details + details {border-top: 1px solid var(--rw-line)}
-.rw-generation-record > div {min-width: 0}
-.rw-generation-record h3 {margin: 0; font-size: 15px; overflow-wrap: anywhere}
-.rw-generation-record p {margin: 4px 0 0; font-size: 12px; line-height: 1.5}
+.rw-generation-entry {display: flex; align-items: start; justify-content: space-between; gap: 12px; width: 100%; padding: 16px 0; border: 0; background: none; text-align: left; font: inherit; color: inherit}
+.rw-generation-copy {min-width: 0}
+.rw-generation-copy strong {display: block; font-size: 15px; overflow-wrap: anywhere}
+.rw-generation-copy small {display: block; margin-top: 4px; font-size: 12px; line-height: 1.5}
 .rw-generation-record time {white-space: nowrap}
 .rw-generation-status {flex: none; padding: 4px 8px; border-radius: 8px; background: var(--rw-soft); color: #8b430e; font-size: 12px}
 .rw-generation-status[data-status="generated"] {background: #eff6eb; color: #385a2f}
 .rw-generation-status[data-status="failed"] {background: #fff0ed; color: #942f27}
+.rw-generation-status[data-status="cancelled"] {background: #f3eeeb; color: #685e58}
 .rw-agreements .rw-agreement-note {margin: 0; padding-top: 14px; font-size: 13px}
 .rw-agreements summary {min-height: 48px; padding: 14px 0; color: var(--ink); font-weight: 650; cursor: pointer}
 .rw-agreements details p {margin: 0 0 14px; font-size: 14px; line-height: 1.65}

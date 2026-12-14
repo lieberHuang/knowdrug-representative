@@ -276,19 +276,26 @@ const RepWorkspace=(()=>{
  async function switchExpert(key){if(!Object.prototype.hasOwnProperty.call(EXPERTS,key)||key===expertKey)return;expertDrafts[expertKey]=query;expertKey=key;query=expertDrafts[key];refresh();try{await persistKnowledge();}catch(err){error(err);}}
  async function askKnowledge(question){const text=question.trim(),key=expertKey;if(!text||expertPending.has(key))return;const epoch=chatEpoch,controller=new AbortController();chatControllers.set(key,controller);query='';expertDrafts[key]='';expertPending.add(key);const thinking={step:0,timer:null};expertThinking.set(key,thinking);thinking.timer=setTimeout(()=>{if(epoch!==chatEpoch||!expertPending.has(key))return;thinking.step=1;if(activeRoute==='knowledge'&&expertKey===key)refresh();},700);expertChats[key].push({role:'user',text,transport:'deepseek'});refresh();try{const result=await RepKnowledgeAPI.ask(key,text,expertChats[key],controller.signal,chunk=>{if(epoch!==chatEpoch||controller.signal.aborted)return;let draft=expertStreaming.get(key);if(!draft){draft={text:''};expertStreaming.set(key,draft);}draft.text+=chunk;thinking.step=1;clearTimeout(thinking.timer);thinking.timer=null;if(activeRoute==='knowledge'&&expertKey===key){const body=document.getElementById('rw-stream-body');if(body)body.textContent=draft.text;else refresh();}});if(epoch!==chatEpoch)return;expertChats[key].push({role:'assistant',answer:result.answer,expert:key,provider:'deepseek',followUps:result.followUps});expertChats[key]=expertChats[key].slice(-60);await persistKnowledge();}catch(err){if(epoch===chatEpoch&&err.name!=='AbortError'){expertChats[key].push({role:'error',text:err.message||'暂时无法获取回答，请重试'});await persistKnowledge().catch(error);}}finally{if(expertThinking.get(key)===thinking){clearTimeout(thinking.timer);expertThinking.delete(key);}if(chatControllers.get(key)===controller)chatControllers.delete(key);if(epoch===chatEpoch){expertPending.delete(key);expertStreaming.delete(key);if(activeRoute==='knowledge'){refresh();if(expertKey===key)document.getElementById('rw-chat-form')?.scrollIntoView?.({behavior:'smooth',block:'nearest'});}}}}
 
+ function pendingVideoRequests(){
+  return VideoDesk.requests(profile.id).filter(record=>['submitted','generating','reviewing'].includes(record.status));
+ }
  function digitalVideos(){
   const list=orderedVideos();
-  const pending=VideoDesk.requests(profile.id).filter(record=>['submitted','generating','reviewing'].includes(record.status));
+  const pending=pendingVideoRequests();
   const filtered=[...list,...pending].filter(item=>videoFilter==='all'||videoTag(item)===videoFilter)
    .sort((a,b)=>(b.at||b.submittedAt).localeCompare(a.at||a.submittedAt));
   const cards=filtered.map(record=>{
    if(record.clip)return `<article class="rw-video-list-item" data-video-id="${e(record.id)}">${videoCardHeading(record,true)}${videoCardStats(record)}</article>`;
    const poster=VideoDesk.gallery.find(clip=>clip.id===record.clipId)?.poster;
-   return `<article class="rw-video-list-item rw-pending-video"><div class="rw-video-row">
+   const content=`
     ${poster?`<img src="${e(poster)}" alt="" loading="lazy">`:''}
-    <div class="rw-video-row-copy"><strong>${e(record.title)}</strong>
-    <div class="rw-video-row-meta"><time datetime="${e(record.submittedAt)}">${fullDate(record.submittedAt)}</time><b class="rw-video-kind">${videoTag(record)}</b><b class="rw-video-status is-pending">生成中</b></div>
-    <span class="rw-video-row-brief">${e(record.description)}</span></div></div></article>`;
+    <span class="rw-video-row-copy"><strong>${e(record.title)}</strong>
+    <span class="rw-video-row-meta"><time datetime="${e(record.submittedAt)}">${fullDate(record.submittedAt)}</time><b class="rw-video-kind">${videoTag(record)}</b><b class="rw-video-status is-pending">${VideoDesk.statusLabels[record.status]}</b></span>
+    <span class="rw-video-row-brief">${e(record.description)}</span></span>`;
+   const row=record.status==='submitted'
+    ? `<button type="button" class="rw-video-row" data-rw-cancel-request="${e(record.id)}" aria-haspopup="dialog">${content}</button>`
+    : `<div class="rw-video-row">${content}</div>`;
+   return `<article class="rw-video-list-item rw-pending-video">${row}</article>`;
   }).join('');
   const filters=['all','单人视频','情景互动'];
   return `<section class="panel rw-card rw-video-list-card"><div class="rw-heading"><h3>${pending.length?'视频列表':'已下发视频'}</h3><span class="rw-list-count">${list.length+pending.length} 条</span></div>
@@ -299,7 +306,7 @@ const RepWorkspace=(()=>{
  function avatar(){
   if(!profile.modeled)return `<section class="rw-avatar-onboard"><div class="rw-onboard-portrait"><img src="assets/avatar-empty.svg" alt=""></div><h2>创建我的数字人</h2>${button('modeling','开始建模')}</section>`;
   const hasPublishedVideos=orderedVideos().length>0;
-  const hasVideos=hasPublishedVideos||VideoDesk.requests(profile.id).some(request=>request.status!=='rejected');
+  const hasVideos=hasPublishedVideos||pendingVideoRequests().length>0;
   return `<section class="rw-avatar-summary" aria-label="数字人形象"><img src="${e(profile.photo)}" alt="${e(profile.name)}的数字人形象"><div><h2>${e(profile.name)}</h2><span>${hasPublishedVideos?'数字人视频已就绪':'数字人已建模'}</span></div>${button('scripts','创建新视频',true)}</section>
    ${hasVideos?digitalVideos():`<section class="panel rw-card rw-video-empty-state"><img src="assets/avatar-empty.svg" alt=""><h3>暂无生成视频</h3></section>`}`;
  }
@@ -307,16 +314,35 @@ const RepWorkspace=(()=>{
   if(!profile.modeled)return avatar();
   const quota=VideoDesk.quota(profile.id);
   return `<section class="panel rw-card rw-script-choices">${VideoDesk.gallery.map(clip=>`
-   <button type="button" class="rw-link-row" data-rw-request="${e(clip.id)}" ${quota[clip.type]?'':'disabled'}>
+   <button type="button" class="rw-link-row" data-rw-request="${e(clip.id)}" aria-haspopup="dialog" ${quota[clip.type]?'':'disabled'}>
     <span><strong>${e(clip.title)}</strong><small>${videoTag(clip)} · ${quota[clip.type]?'可提交申请':'额度已用完'}</small></span><b aria-hidden="true">›</b>
    </button>`).join('')}</section>`;
  }
  function generationRecords(){
   const requests=VideoDesk.requests(profile.id);
   if(!requests.length)return '<div class="rw-empty">暂无生成申请记录</div>';
-  return `<ul class="panel rw-card rw-account-list" aria-label="生成申请记录">${requests.map(request=>`
-   <li class="rw-generation-record"><div><h3>${e(request.video?.title||request.title)}</h3><p>${videoTag(request)} · <time datetime="${e(request.submittedAt)}">${fullDate(request.submittedAt)}</time></p></div>
-    <span class="rw-generation-status" data-status="${request.status==='published'?'generated':e(request.status)}">${VideoDesk.statusLabels[request.status]}</span></li>`).join('')}</ul>`;
+  return `<ul class="panel rw-card rw-account-list" aria-label="生成申请记录">${requests.map(request=>{
+   const content=`<span class="rw-generation-copy"><strong>${e(request.video?.title||request.title)}</strong><small>${videoTag(request)} · <time datetime="${e(request.submittedAt)}">${fullDate(request.submittedAt)}</time></small></span>
+    <span class="rw-generation-status" data-status="${request.status==='published'?'generated':e(request.status)}">${VideoDesk.statusLabels[request.status]}</span>`;
+   const entry=request.status==='submitted'
+    ? `<button type="button" class="rw-generation-entry" data-rw-cancel-request="${e(request.id)}" aria-haspopup="dialog">${content}</button>`
+    : `<div class="rw-generation-entry">${content}</div>`;
+   return `<li class="rw-generation-record">${entry}</li>`;
+  }).join('')}</ul>`;
+ }
+ function confirmVideoRequest(clipId){
+  const clip=VideoDesk.gallery.find(item=>item.id===clipId);
+  if(!clip)return;
+  host.modal('确认生成视频',`<p>确认使用「${e(clip.title)}」提交视频生成申请？</p><div class="rw-actions">
+   ${button('dismiss-video-request','返回',true)}
+   <button type="button" class="primary-button" data-rw-submit-request="${e(clipId)}">确认生成</button></div>`);
+ }
+ function confirmCancelRequest(id){
+  const request=VideoDesk.requests(profile.id).find(item=>item.id===id && item.status==='submitted');
+  if(!request){refresh();host.toast('申请状态已更新');return;}
+  host.modal('取消视频生成',`<p>确认取消「${e(request.title)}」的生成申请？</p><div class="rw-actions">
+   ${button('dismiss-video-request','继续等待',true)}
+   <button type="button" class="primary-button" data-rw-end-request="${e(id)}">确认取消</button></div>`);
  }
  function openInvitation(videoId){
   const record=videoId?orderedVideos().find(item=>item.id===videoId):selectedVideo();
@@ -615,10 +641,22 @@ const RepWorkspace=(()=>{
    if(!target)return;
    if(target.dataset.rw==='phone-login'){openPhoneLogin();return;}
    if(!profile)return;
-   const {rw, rwSelect, rwFilter, rwShareVideo, rwExpert, rwQuestion, rwFollowup, rwRetry, rwRequest}=target.dataset;
+   const {rw, rwSelect, rwFilter, rwShareVideo, rwExpert, rwQuestion, rwFollowup, rwRetry,
+    rwRequest, rwSubmitRequest, rwCancelRequest, rwEndRequest}=target.dataset;
    const record=id=>orderedVideos().find(item=>item.id===id);
-   if(rwRequest){
-    try{VideoDesk.requestVideo(profile.id,rwRequest);host.go('generationRecords');host.toast('生成申请已提交');}catch(err){error(err);}
+   if(rwRequest){confirmVideoRequest(rwRequest);return;}
+   if(rwCancelRequest){confirmCancelRequest(rwCancelRequest);return;}
+   if(rw==='dismiss-video-request'){host.closeThen(refresh);return;}
+   if(rwSubmitRequest||rwEndRequest){
+    try{
+     if(rwSubmitRequest){
+      VideoDesk.requestVideo(profile.id,rwSubmitRequest);
+      host.closeThen(()=>{host.go('generationRecords');host.toast('生成申请已提交');});
+     }else{
+      VideoDesk.cancelRequest(profile.id,rwEndRequest);
+      host.closeThen(()=>{refresh();host.toast('已取消生成申请');});
+     }
+    }catch(err){host.closeThen(()=>{refresh();error(err);});}
     return;
    }
    if(rw==='scripts'||rw==='modeling'){host.go(rw);return;}
