@@ -8,7 +8,7 @@ function save(key,value){try{localStorage.setItem(STORE+key,JSON.stringify(value
 let published={name:'',photo:'assets/avatar-empty.svg'};
 let period=[7,30].includes(read('period',7))?read('period',7):7;
 let page='home',params={},doctorSearch='',currentMetric='qa',previewSpeaking=false,overviewIndex=0,overviewScrollFrame=0,overviewTouchStart=null,overviewSwipeUntil=0;
-const names={home:'首页',avatar:'我的数字人',videoDetail:'视频详情',shareVideo:'选择联系人',insights:'医生洞察',stats:'使用统计',feature:'使用详情',doctor:'医生洞察详情',knowledge:'知识库问答',agreements:'用户协议',scripts:'选择话术',generationRecords:'生成记录',modeling:'数字人建模'};
+const names={home:'首页',avatar:'我的数字人',videoDetail:'视频详情',shareVideo:'选择聊天',insights:'医生洞察',stats:'使用统计',feature:'使用详情',doctor:'医生洞察详情',knowledge:'知识库问答',agreements:'用户协议',scripts:'选择话术',generationRecords:'生成记录',modeling:'数字人建模'};
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let toastTimer;
 let afterSheetClose=null;
@@ -202,6 +202,7 @@ function render(){
  const view={home,insights,stats,doctor:doctorDetail,feature:featureDetail}[page];
  $('#main').innerHTML=workspace??view();
  $('#screen-title').textContent=page==='feature'?featureName(params.type):names[page];
+ $('#back').setAttribute('aria-label',page==='shareVideo'?'关闭':'返回');
  $('#profile img').src=published.photo;$('#profile img').alt=published.name;
  if(page==='home')requestAnimationFrame(()=>scrollOverviewTo(overviewIndex,false));
 }
@@ -302,6 +303,6 @@ document.addEventListener('change',event=>{
 
 });
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopSpeech();});
-RepWorkspace.init({profile:()=>published,doctors:DOCTORS,doctorAvatar,back:()=>history.back(),go:(target,paramsOrReplace=false)=>navigate(target,typeof paramsOrReplace==='object'?paramsOrReplace:{},false,paramsOrReplace===true),refresh:()=>renderKeepScroll(),toast,modal:openSheet,closeThen:action=>{if($('#sheet').open){afterSheetClose=action;$('#sheet').close();}else action();},updateProfile:p=>{published={...published,name:p.name,photo:p.photo};$('#profile img').src=p.photo;$('#profile img').alt=p.name;}});
+RepWorkspace.init({profile:()=>published,back:()=>history.back(),go:(target,paramsOrReplace=false)=>navigate(target,typeof paramsOrReplace==='object'?paramsOrReplace:{},false,paramsOrReplace===true),refresh:()=>renderKeepScroll(),toast,modal:openSheet,closeThen:action=>{if($('#sheet').open){afterSheetClose=action;$('#sheet').close();}else action();},updateProfile:p=>{published={...published,name:p.name,photo:p.photo};$('#profile img').src=p.photo;$('#profile img').alt=p.name;}});
 if(initialDoctor)navigate('doctor',{id:initialDoctor},false,true);
 else render();
