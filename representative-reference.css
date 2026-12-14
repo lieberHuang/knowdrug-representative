@@ -340,6 +340,22 @@ body[data-page="knowledge"] #main { padding-bottom: calc(210px + var(--safe-bott
 #sheet[data-variant="note"] .sheet-heading { margin-bottom: 5px; color: var(--rep-ink); }
 #sheet[data-variant="note"] #doctor-note { min-height: 66px; margin: 0 0 15px; border: 1px solid #dedde0; border-radius: 9px; background: #fff; color: var(--rep-ink); font-size: 1rem; resize: vertical; }
 #sheet[data-variant="note"] #close-sheet { background: none; border: 0; color: var(--rep-icon); }
+#sheet[data-variant="video-confirmation"] {
+  inset: 0; width: min(calc(100% - 40px), 328px); max-height: calc(var(--mobile-view-height, 100vh) - 32px);
+  margin: auto; padding: 22px 18px 18px; border: 0; border-radius: 16px;
+  background: #fff; box-shadow: 0 12px 40px #3821172e; text-align: center;
+}
+#sheet[data-variant="video-confirmation"]::before,
+#sheet[data-variant="video-confirmation"] #close-sheet { display: none; }
+#sheet[data-variant="video-confirmation"] .sheet-heading { justify-content: center; margin-bottom: 8px; }
+#sheet[data-variant="video-confirmation"] .sheet-heading h2 { margin: 0; font-size: 1.125rem; line-height: 1.35; }
+#sheet[data-variant="video-confirmation"] #sheet-body p { margin: 0; color: var(--rep-muted); line-height: 1.6; overflow-wrap: anywhere; }
+#sheet[data-variant="video-confirmation"] .rw-actions {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; gap: 10px; margin-top: 20px;
+}
+#sheet[data-variant="video-confirmation"] .rw-actions button {
+  min-width: 0; min-height: 44px; padding: 8px 4px; border-radius: 10px;
+}
 #sheet[data-variant="profile"] {
   inset: 0 max(0px, calc((100vw - 480px)/2)) 0 auto; width: min(74vw, 348px); height: 100%; max-height: none;
   margin: 0; padding: calc(var(--safe-top) + 18px) 10px calc(var(--safe-bottom) + 12px);

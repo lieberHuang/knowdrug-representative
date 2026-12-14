@@ -335,14 +335,14 @@ const RepWorkspace=(()=>{
   if(!clip)return;
   host.modal('确认生成视频',`<p>确认使用「${e(clip.title)}」提交视频生成申请？</p><div class="rw-actions">
    ${button('dismiss-video-request','返回',true)}
-   <button type="button" class="primary-button" data-rw-submit-request="${e(clipId)}">确认生成</button></div>`);
+   <button type="button" class="primary-button" data-rw-submit-request="${e(clipId)}">确认生成</button></div>`,'video-confirmation');
  }
  function confirmCancelRequest(id){
   const request=VideoDesk.requests(profile.id).find(item=>item.id===id && item.status==='submitted');
   if(!request){refresh();host.toast('申请状态已更新');return;}
   host.modal('取消视频生成',`<p>确认取消「${e(request.title)}」的生成申请？</p><div class="rw-actions">
    ${button('dismiss-video-request','继续等待',true)}
-   <button type="button" class="primary-button" data-rw-end-request="${e(id)}">确认取消</button></div>`);
+   <button type="button" class="primary-button" data-rw-end-request="${e(id)}">确认取消</button></div>`,'video-confirmation');
  }
  function openInvitation(videoId){
   const record=videoId?orderedVideos().find(item=>item.id===videoId):selectedVideo();
