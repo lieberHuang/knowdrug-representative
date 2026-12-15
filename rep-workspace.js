@@ -315,7 +315,7 @@ const RepWorkspace=(()=>{
   if(!profile.modeled)return avatar();
   const quota=VideoDesk.quota(profile.id);
   return `<section class="panel rw-card rw-script-choices">${VideoDesk.gallery.map(clip=>`
-   <button type="button" class="rw-link-row" data-rw-request="${e(clip.id)}" aria-haspopup="dialog" ${quota[clip.type]?'':'disabled'}>
+   <button type="button" class="rw-link-row" data-rw-request="${e(clip.id)}" ${quota[clip.type]?'':'disabled'}>
     <span><strong>${e(clip.title)}</strong><small>${videoTag(clip)} · ${quota[clip.type]?'可提交申请':'额度已用完'}</small></span><b aria-hidden="true">›</b>
    </button>`).join('')}</section>`;
  }
@@ -331,12 +331,18 @@ const RepWorkspace=(()=>{
    return `<li class="rw-generation-record">${entry}</li>`;
   }).join('')}</ul>`;
  }
- function confirmVideoRequest(clipId){
+ function scriptPreview(clipId){
+  if(!profile.modeled)return avatar();
   const clip=VideoDesk.gallery.find(item=>item.id===clipId);
-  if(!clip)return;
-  host.modal('确认生成视频',`<p>确认使用「${e(clip.title)}」提交视频生成申请？</p><div class="rw-actions">
-   ${button('dismiss-video-request','返回',true)}
-   <button type="button" class="primary-button" data-rw-submit-request="${e(clipId)}">确认生成</button></div>`,'video-confirmation');
+  if(!clip)return `<section class="panel rw-card"><h2>话术已不可用</h2>${button('scripts','返回选择话术')}</section>`;
+  const available=VideoDesk.quota(profile.id)[clip.type]>0;
+  return `<section class="panel rw-card rw-library-card rw-video-detail-media">
+   ${videoPreview({clip,title:clip.title})}
+   <h2 class="rw-library-title">${e(clip.title)}</h2>
+   <div class="rw-video-detail-heading"><span class="rw-video-kind">${videoTag(clip)}</span></div>
+   <div class="rw-video-script"><h3>脚本</h3>${richScript(clip.script||clip.title)}</div>
+  </section>
+  <div class="rw-video-invite-dock"><button type="button" class="primary-button" data-rw-submit-request="${e(clipId)}" ${available?'':'disabled'}>${available?'确认生成':'额度已用完'}</button></div>`;
  }
  function confirmCancelRequest(id){
   const request=VideoDesk.requests(profile.id).find(item=>item.id===id && item.status==='submitted');
@@ -645,18 +651,21 @@ const RepWorkspace=(()=>{
    const {rw, rwSelect, rwFilter, rwShareVideo, rwExpert, rwQuestion, rwFollowup, rwRetry,
     rwRequest, rwSubmitRequest, rwCancelRequest, rwEndRequest}=target.dataset;
    const record=id=>orderedVideos().find(item=>item.id===id);
-   if(rwRequest){confirmVideoRequest(rwRequest);return;}
+   if(rwRequest){host.go('scriptPreview',{id:rwRequest});return;}
    if(rwCancelRequest){confirmCancelRequest(rwCancelRequest);return;}
    if(rw==='dismiss-video-request'){host.closeThen(refresh);return;}
-   if(rwSubmitRequest||rwEndRequest){
+   if(rwSubmitRequest&&activeRoute==='scriptPreview'){
     try{
-     if(rwSubmitRequest){
-      VideoDesk.requestVideo(profile.id,rwSubmitRequest);
-      host.closeThen(()=>{host.go('generationRecords');host.toast('生成申请已提交');});
-     }else{
-      VideoDesk.cancelRequest(profile.id,rwEndRequest);
-      host.closeThen(()=>{refresh();host.toast('已取消生成申请');});
-     }
+     VideoDesk.requestVideo(profile.id,rwSubmitRequest);
+     host.go('generationRecords',true);
+     host.toast('生成申请已提交');
+    }catch(err){error(err);}
+    return;
+   }
+   if(rwEndRequest){
+    try{
+     VideoDesk.cancelRequest(profile.id,rwEndRequest);
+     host.closeThen(()=>{refresh();host.toast('已取消生成申请');});
     }catch(err){host.closeThen(()=>{refresh();error(err);});}
     return;
    }
@@ -730,7 +739,7 @@ const RepWorkspace=(()=>{
    const updated=VideoDesk.representatives()[profile.id];
    if(updated){profile=updated;host.updateProfile(profile);}
    if(activeRoute==='videoDetail'){updateVideoStats();return;}
-   if(activeRoute!=='knowledge'&&activeRoute!=='shareVideo'&&!document.querySelector('dialog[open]'))refresh();
+   if(!['knowledge','shareVideo','scriptPreview'].includes(activeRoute)&&!document.querySelector('dialog[open]'))refresh();
   });
  }
  function updateVideoStats(){
@@ -745,6 +754,7 @@ const RepWorkspace=(()=>{
   if(route==='avatar')return avatar();
   if(route==='modeling')return '';
   if(route==='scripts')return scripts();
+  if(route==='scriptPreview')return scriptPreview(params.id);
   if(route==='generationRecords')return generationRecords();
   if(route==='videoDetail'){libraryVideoId=params.id;return videoDetail();}
   if(route==='shareVideo'){

@@ -8,7 +8,7 @@ function save(key,value){try{localStorage.setItem(STORE+key,JSON.stringify(value
 let published={name:'',photo:'assets/avatar-empty.svg'};
 let period=[7,30].includes(read('period',7))?read('period',7):7;
 let page='home',params={},doctorSearch='',currentMetric='qa',previewSpeaking=false;
-const names={home:'首页',avatar:'我的数字人',videoDetail:'视频详情',shareVideo:'选择聊天',insights:'医生洞察',topic:'医生列表',stats:'使用统计',feature:'使用详情',doctor:'医生洞察详情',knowledge:'知识库问答',agreements:'用户协议',scripts:'选择话术',generationRecords:'生成记录',modeling:'数字人建模'};
+const names={home:'首页',avatar:'我的数字人',videoDetail:'视频详情',shareVideo:'选择聊天',insights:'医生洞察',topic:'医生列表',stats:'使用统计',feature:'使用详情',doctor:'医生洞察详情',knowledge:'知识库问答',agreements:'用户协议',scripts:'选择话术',scriptPreview:'视频预览',generationRecords:'生成记录',modeling:'数字人建模'};
 let toastTimer;
 let afterSheetClose=null;
 function finishSheetAction(){const action=afterSheetClose;afterSheetClose=null;if(action)action();}
@@ -240,7 +240,7 @@ function render(){
  const workspace=RepWorkspace.render(page,params);
  const view={home,insights,topic:focusTopicDetail,stats,doctor:doctorDetail,feature:featureDetail}[page];
  $('#main').innerHTML=workspace??view();
- if(page==='videoDetail')RepWorkspace.mountVideoPlayer();
+ if(page==='videoDetail'||page==='scriptPreview')RepWorkspace.mountVideoPlayer();
  $('#screen-title').textContent=page==='feature'?featureName(params.type):names[page];
  $('#back').setAttribute('aria-label',page==='shareVideo'?'关闭':'返回');
  $('#profile img').src=published.photo;$('#profile img').alt=published.name;
@@ -256,7 +256,7 @@ function routeUrl(target,value){
 function navigate(target,newParams={},fromHistory=false,replace=false){
  if(!names[target])target='home';
  stopSpeech();page=target;params=newParams;document.body.dataset.page=page;
- const selected=['videoDetail','scripts','modeling'].includes(page)?'avatar':page==='doctor'?'insights':page;
+ const selected=['videoDetail','scripts','scriptPreview','modeling'].includes(page)?'avatar':page==='doctor'?'insights':page;
  $$('.tab').forEach(button=>{const on=button.dataset.page===selected;button.classList.toggle('active',on);button.setAttribute('aria-current',on?'page':'false');});
  if(!fromHistory)history[replace?'replaceState':'pushState']({page,params},'',routeUrl(page,page==='doctor'?params.id:params.topic));
  render();window.scrollTo({top:0,behavior:'instant'});
