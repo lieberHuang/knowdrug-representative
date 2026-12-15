@@ -90,10 +90,10 @@ body[data-page="home"] .portrait-info .text-btn { margin-top: 3px; padding: 0; m
 }
 .rep-overview .metric:active { background: #f2f7f4; }
 .rep-overview .metric:focus-visible { outline-offset: -3px; }
-.rep-overview .metric-label { display: flex; align-items: center; gap: 5px; color: #557063; font-size: .8125rem; }
-.rep-overview .metric-label svg { width: 15px; height: 15px; color: #739386; }
-.rep-overview .metric-value { margin: 0; color: #283c34; font-size: 1.625rem; font-weight: 650; line-height: 1.15; font-variant-numeric: tabular-nums; }
-.rep-overview .metric-value > span { margin-left: 4px; color: #557063; font-size: .75rem; font-weight: 400; }
+.rep-overview .metric-label { display: flex; align-items: center; gap: 5px; color: var(--rep-muted); font-size: .8125rem; }
+.rep-overview .metric-label svg { width: 15px; height: 15px; color: var(--rep-orange); }
+.rep-overview .metric-value { margin: 0; color: var(--rep-orange-ink); font-size: 1.625rem; font-weight: 650; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.rep-overview .metric-value > span { margin-left: 4px; color: var(--rep-muted); font-size: .75rem; font-weight: 400; }
 .rep-doctor-focus, .rep-topic-summary { margin: 0 0 15px; padding: 15px; }
 .rep-doctor-focus .section-head, .rep-topic-summary .section-head { margin: 0 0 8px; }
 .rep-focus-list { margin: 0; padding: 0; list-style: none; }

@@ -84,7 +84,7 @@ function focusRankings(){
  }).sort((a,b)=>b.total-a.total||a.topic.localeCompare(b.topic,'zh-CN'));
 }
 function doctorFocus(){
- const topics=focusRankings();
+ const topics=focusRankings().slice(0,5);
  return `<section class="panel rep-doctor-focus" aria-labelledby="rep-doctor-focus-title">
   <div class="section-head"><h2 id="rep-doctor-focus-title">医生关注重点</h2></div>
   ${topics.length?`<ol class="rep-focus-list">${topics.map(({topic,total},index)=>`<li>
