@@ -245,7 +245,14 @@ function render(){
  $('#back').setAttribute('aria-label',page==='shareVideo'?'关闭':'返回');
  $('#profile img').src=published.photo;$('#profile img').alt=published.name;
 }
-function renderKeepScroll(){const y=scrollY;render();window.scrollTo({top:y,behavior:'instant'});}
+function renderKeepScroll(){
+ const y=scrollY,chatScroll=$('#rw-chat-scroll')?.scrollTop;
+ render();
+ if(chatScroll!==undefined){
+  const chat=$('#rw-chat-scroll');
+  if(chat)chat.scrollTop=chatScroll;
+ }else window.scrollTo({top:y,behavior:'instant'});
+}
 function routeUrl(target,value){
  const url=new URL(location.href);
  url.searchParams.delete('doctor');
@@ -256,6 +263,7 @@ function routeUrl(target,value){
 function navigate(target,newParams={},fromHistory=false,replace=false){
  if(!names[target])target='home';
  stopSpeech();page=target;params=newParams;document.body.dataset.page=page;
+ MobileCompat.measure();
  const selected=['videoDetail','scripts','scriptPreview','modeling'].includes(page)?'avatar':page==='doctor'?'insights':page;
  $$('.tab').forEach(button=>{const on=button.dataset.page===selected;button.classList.toggle('active',on);button.setAttribute('aria-current',on?'page':'false');});
  if(!fromHistory)history[replace?'replaceState':'pushState']({page,params},'',routeUrl(page,page==='doctor'?params.id:params.topic));

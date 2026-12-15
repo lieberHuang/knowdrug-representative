@@ -1,7 +1,22 @@
 /* Shared browser-local viewport measurements and progressive dialog/UUID fallbacks. */
 const MobileCompat=(()=>{
  const root=document.documentElement,stack=[];
- function measure(){const width=window.innerWidth||root.clientWidth||360,height=window.innerHeight||root.clientHeight||640,vv=window.visualViewport;const unzoomed=!vv||!vv.scale||vv.scale<1.05,visible=vv&&unzoomed?vv.height:height,top=vv&&unzoomed?vv.offsetTop||0:0;root.style.setProperty('--mobile-height',height+'px');root.style.setProperty('--mobile-view-height',visible+'px');root.style.setProperty('--mobile-top',top+'px');root.style.setProperty('--mobile-offset',Math.max(0,height-visible-top)+'px');root.style.setProperty('--app-right',Math.max(0,(width-480)/2)+'px');}
+ const touchLayout=window.matchMedia('(pointer: coarse)');
+ let restingWidth=0,restingHeight=0;
+ function measure(){
+  const width=window.innerWidth||root.clientWidth||360,height=window.innerHeight||root.clientHeight||640,vv=window.visualViewport;
+  const unzoomed=!vv||!vv.scale||vv.scale<1.05,visible=vv&&unzoomed?vv.height:height,top=vv&&unzoomed?vv.offsetTop||0:0;
+  const body=document.body,knowledge=body.dataset.page==='knowledge',editing=knowledge&&document.activeElement?.id==='rw-query';
+  const keyboardWasOpen=knowledge&&body.classList.contains('rw-keyboard-open');
+  if(width!==restingWidth||(!editing&&!keyboardWasOpen)){restingWidth=width;restingHeight=height;}
+  const keyboard=unzoomed&&(height-visible>100||touchLayout.matches&&restingHeight-height>100&&(editing||keyboardWasOpen));
+  body.classList.toggle('rw-keyboard-open',knowledge&&keyboard);
+  root.style.setProperty('--mobile-height',height+'px');
+  root.style.setProperty('--mobile-view-height',visible+'px');
+  root.style.setProperty('--mobile-top',top+'px');
+  root.style.setProperty('--mobile-offset',Math.max(0,height-visible-top)+'px');
+  root.style.setProperty('--app-right',Math.max(0,(width-480)/2)+'px');
+ }
  function uuid(){if(window.crypto&&typeof window.crypto.randomUUID==='function')return window.crypto.randomUUID();if(!window.crypto||!window.crypto.getRandomValues)throw new Error('当前浏览器不支持安全存储标识，请使用新版浏览器');const bytes=window.crypto.getRandomValues(new Uint8Array(16));bytes[6]=(bytes[6]&15)|64;bytes[8]=(bytes[8]&63)|128;const hex=Array.from(bytes,value=>value.toString(16).padStart(2,'0'));return hex.slice(0,4).join('')+'-'+hex.slice(4,6).join('')+'-'+hex.slice(6,8).join('')+'-'+hex.slice(8,10).join('')+'-'+hex.slice(10).join('');}
  function isVisible(element){return element.getClientRects().length>0&&getComputedStyle(element).visibility==='visible';}
  function focusableControls(dialog){

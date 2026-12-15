@@ -328,6 +328,12 @@ body[data-page="insights"] .search-field input::placeholder, #doctor-note::place
 /* Knowledge and account overlays. */
 .knowledge-tools { display: none; }
 body[data-page="knowledge"] .app-shell, body[data-page="knowledge"] .topbar { background: #f9f9f9; }
+body[data-page="knowledge"] .app-shell {
+  position: fixed; inset: var(--mobile-top, 0px) 0 auto;
+  display: flex; flex-direction: column; height: min(var(--mobile-view-height, 100dvh), 100dvh); min-height: 0; overflow: hidden;
+}
+body[data-page="knowledge"] .topbar, body[data-page="knowledge"] .bottom-nav { flex: none; }
+body[data-page="knowledge"] .bottom-nav { position: static; width: 100%; transform: none; }
 body[data-page="knowledge"] #profile { display: none; }
 body[data-page="knowledge"] .knowledge-tools { display: flex; margin-left: auto; }
 .knowledge-tools button { width: 37px; min-height: 44px; padding: 0; background: none; border: 0; color: var(--rep-ink); box-shadow: none; }
@@ -339,19 +345,34 @@ body[data-page="knowledge"] .knowledge-tools { display: flex; margin-left: auto;
 .rw-question-list button > i { display: inline-grid; flex: 0 0 17px; height: 17px; place-items: center; border-radius: 50%; background: var(--rep-orange); color: #fff; font-style: normal; }
 .rw-question-list button > span { flex: 1; min-width: 0; color: inherit; font: inherit; }
 .rw-question-list button > svg { width: 14px; height: 14px; flex: none; color: var(--rep-icon); }
-body[data-page="knowledge"] #main { padding-bottom: calc(210px + var(--safe-bottom)); }
-.rw-chat-composer { padding: 8px var(--rep-gutter) 11px; background: #f9f9f9; }
+body[data-page="knowledge"] #main { display: flex; flex-direction: column; flex: 1; min-height: 0; padding: 0; overflow: hidden; }
+.rw-agent { flex: 1; min-height: 0; padding: 0 var(--rep-gutter) 14px; overflow-y: auto; overscroll-behavior: contain; scroll-padding: 12px; }
+.rw-chat-composer {
+  position: relative; inset: auto; transform: none; flex: none;
+  padding: 9px var(--rep-gutter) 11px; border-top: 1px solid #eee7e4; background: #f9f9f9;
+}
 .rw-expert-selector { padding: 0 0 10px; }
 .rw-expert-options { gap: 0; padding: 2px; border-radius: 24px; background: #ffceb3; }
-.rw-expert-options button { min-height: 37px; padding: 6px 3px; border: 0; border-radius: 20px; background: none; color: #6c625f; font-size: .875rem; font-weight: 400; }
+.rw-expert-options button { min-height: 44px; padding: 6px 3px; border: 0; border-radius: 22px; background: none; color: #6c625f; font-size: .875rem; font-weight: 400; }
 .rw-expert-options button.active { background: #fff; color: var(--rep-ink); box-shadow: none; font-weight: 500; }
-.rw-chat-composer form { padding: 10px 11px 5px; border: 0; border-radius: 15px; box-shadow: 0 2px 7px #2926270a; }
-.rw-chat-composer textarea { min-height: 42px; padding: 2px 0; color: var(--rep-ink); font-size: 1rem; }
+.rw-expert-options button:focus-visible { outline-offset: -3px; }
+.rw-chat-composer form {
+  display: var(--rep-compose-layout, block); grid-template-columns: minmax(0, 1fr) 44px; align-items: center; gap: 7px;
+  padding: var(--rep-compose-padding, 10px 11px 5px); border: 0; border-radius: 15px; box-shadow: 0 2px 7px #2926270a;
+}
+.rw-chat-composer textarea { min-height: var(--rep-compose-field-height, 42px); height: var(--rep-compose-field-height, auto); padding: 2px 0; color: var(--rep-ink); font-size: 1rem; }
 .rw-chat-send { display: grid; place-items: center; width: 44px; min-width: 44px; height: 44px; padding: 0; border-radius: 50%; background: radial-gradient(circle, var(--rep-orange) 0 13px, transparent 13.5px); }
 .rw-chat-send svg { height: 14px; width: 14px; stroke: #fff; }
 .rw-chat-message.user > div, .kd-thinking-step.is-done .kd-thinking-icon { background: var(--rep-orange); }
 .kd-thinking-step.is-active .kd-thinking-icon { border-color: var(--rep-orange); border-top-color: transparent; }
 .rw-answer-expert, .rw-followup button, .kd-thinking-step.is-active { color: var(--rep-orange-ink); }
+body[data-page="knowledge"].rw-keyboard-open .rw-chat-composer {
+  --rep-compose-layout: grid; --rep-compose-padding: 5px 11px; --rep-compose-field-height: 44px;
+  bottom: auto; padding-bottom: max(8px, var(--safe-bottom));
+}
+@media (max-height: 500px) {
+  .rw-chat-composer { --rep-compose-layout: grid; --rep-compose-padding: 5px 11px; --rep-compose-field-height: 44px; }
+}
 
 #sheet:is([data-variant="note"], [data-variant="profile"])::before { display: none; }
 #sheet[data-variant="note"] { inset: 0; margin: auto; width: min(calc(100% - 44px), 355px); padding: 16px; border: 0; border-radius: 10px; background: #fff; }

@@ -270,12 +270,80 @@ const RepWorkspace=(()=>{
  function expertSelector(){return `<section class="rw-expert-selector" aria-labelledby="rw-expert-label"><h3 id="rw-expert-label" class="sr-only">专家选择</h3><div class="rw-expert-options" role="group" aria-label="专家选择">${Object.entries(EXPERTS).map(([key,expert])=>`<button type="button" data-rw-expert="${key}" class="${key===expertKey?'active':''}" aria-pressed="${key===expertKey}">${expert.name}</button>`).join('')}</div></section>`;}
  function thinkingMarkup(step,avatar){return `<article class="kd-thinking-card" role="status" aria-live="polite"><div class="kd-thinking-head"><img src="${e(avatar)}" alt="数字人助手"><strong>正在查询</strong></div><div class="kd-thinking-steps">${['正在识别意图','正在查询专属数据库'].map((label,index)=>`<div class="kd-thinking-step ${index<step?'is-done':index===step?'is-active':''}" ${index===step?'aria-current="step"':''}><span class="kd-thinking-icon" aria-hidden="true"></span><span>${label}</span></div>`).join('')}</div></article>`;}
  function streamMarkup(key,expert){const draft=expertStreaming.get(key),thinking=thinkingMarkup(expertThinking.get(key)?.step||0,profile?.photo||'assets/representative.jpg');if(!draft?.text)return thinking;return thinking+`<div class="rw-chat-message assistant rw-chat-streaming"><img src="${e(profile?.photo||'assets/representative.jpg')}" alt="数字人助手"><div class="rw-chat-answer"><span class="rw-answer-expert">${expert.name}</span><p id="rw-stream-body">${drugText(draft.text)}</p><span class="rw-stream-status">正在生成<span aria-hidden="true">▍</span></span></div></div>`;}
- function knowledge(){const expert=EXPERTS[expertKey],messages=expertChats[expertKey],pending=expertPending.has(expertKey);let lastQuestion='';return `<section class="rw-agent">${messages.length?'':`<div class="rw-agent-welcome"><h3>猜你想问</h3><div class="rw-question-list">${expert.questions.map((q,i)=>`<button data-rw-question="${i}" data-question-expert="${expertKey}"><i aria-hidden="true">#</i><span>${e(q)}</span>${glyph('chevron')}</button>`).join('')}</div></div>`}<div class="rw-chat-messages" aria-live="polite">${messages.map((message,i)=>{if(message.role==='error')return `<div class="rw-chat-error" role="status"><p>${drugText(message.text)}</p><button class="text-btn" data-rw-retry="${i}">重新回答</button></div>`;if(message.role==='user'){lastQuestion=message.text;return `<div class="rw-chat-message user"><div>${drugText(message.text)}</div></div>`;}const related=Array.isArray(message.followUps)&&message.followUps.length===3?message.followUps:followUpQuestions(lastQuestion,expertKey);return `<div class="rw-chat-message assistant"><img src="${e(profile?.photo||'assets/representative.jpg')}" alt="数字人助手"><div class="rw-chat-answer"><span class="rw-answer-expert">${expert.name}</span><h3>${drugText(message.answer.title)}</h3><p>${drugText(message.answer.body)}</p>${message.answer.sources?.length?`<div class="rw-chat-sources">${message.answer.sources.map((source,index)=>`<span>[${index+1}] ${e(source.name)} · 第 ${source.section} 段</span>`).join('')}</div>`:''}<div class="rw-answer-tools"><button class="text-btn" data-rw-answer-copy="${i}">复制回答</button></div><div class="rw-followup"><h4>猜你想问</h4>${related.map((question,index)=>`<button type="button" data-rw-followup="${index}" data-answer-index="${i}" data-question-expert="${expertKey}">${drugText(question)}<span>›</span></button>`).join('')}</div></div></div>`;}).join('')}${pending?streamMarkup(expertKey,expert):''}</div></section><div class="rw-chat-composer">${expertSelector()}<form id="rw-chat-form"><label class="sr-only" for="rw-query">${expert.name}问题</label><textarea id="rw-query" rows="2" maxlength="1000" placeholder="向${expert.name}提问" enterkeyhint="enter">${e(query)}</textarea><div><button class="rw-chat-send" type="submit" aria-label="发送问题" ${pending?'disabled':''}>${glyph('send')}</button></div></form></div>`;}
+ function knowledge(){const expert=EXPERTS[expertKey],messages=expertChats[expertKey],pending=expertPending.has(expertKey);let lastQuestion='';return `<section class="rw-agent" id="rw-chat-scroll" aria-label="问答内容" tabindex="0">${messages.length?'':`<div class="rw-agent-welcome"><h3>猜你想问</h3><div class="rw-question-list">${expert.questions.map((q,i)=>`<button data-rw-question="${i}" data-question-expert="${expertKey}"><i aria-hidden="true">#</i><span>${e(q)}</span>${glyph('chevron')}</button>`).join('')}</div></div>`}<div class="rw-chat-messages" aria-live="polite">${messages.map((message,i)=>{if(message.role==='error')return `<div class="rw-chat-error" role="status"><p>${drugText(message.text)}</p><button class="text-btn" data-rw-retry="${i}">重新回答</button></div>`;if(message.role==='user'){lastQuestion=message.text;return `<div class="rw-chat-message user"><div>${drugText(message.text)}</div></div>`;}const related=Array.isArray(message.followUps)&&message.followUps.length===3?message.followUps:followUpQuestions(lastQuestion,expertKey);return `<div class="rw-chat-message assistant"><img src="${e(profile?.photo||'assets/representative.jpg')}" alt="数字人助手"><div class="rw-chat-answer"><span class="rw-answer-expert">${expert.name}</span><h3>${drugText(message.answer.title)}</h3><p>${drugText(message.answer.body)}</p>${message.answer.sources?.length?`<div class="rw-chat-sources">${message.answer.sources.map((source,index)=>`<span>[${index+1}] ${e(source.name)} · 第 ${source.section} 段</span>`).join('')}</div>`:''}<div class="rw-answer-tools"><button class="text-btn" data-rw-answer-copy="${i}">复制回答</button></div><div class="rw-followup"><h4>猜你想问</h4>${related.map((question,index)=>`<button type="button" data-rw-followup="${index}" data-answer-index="${i}" data-question-expert="${expertKey}">${drugText(question)}<span>›</span></button>`).join('')}</div></div></div>`;}).join('')}${pending?streamMarkup(expertKey,expert):''}</div></section><div class="rw-chat-composer">${expertSelector()}<form id="rw-chat-form"><label class="sr-only" for="rw-query">${expert.name}问题</label><textarea id="rw-query" rows="2" maxlength="1000" placeholder="向${expert.name}提问" enterkeyhint="enter">${e(query)}</textarea><div><button class="rw-chat-send" type="submit" aria-label="发送问题" ${pending?'disabled':''}>${glyph('send')}</button></div></form></div>`;}
 
 
  async function persistKnowledge(){await RepLocal.put({id:'knowledge-chat:'+profile.id,activeExpert:expertKey,conversations:expertChats});}
- async function switchExpert(key){if(!Object.prototype.hasOwnProperty.call(EXPERTS,key)||key===expertKey)return;expertDrafts[expertKey]=query;expertKey=key;query=expertDrafts[key];refresh();try{await persistKnowledge();}catch(err){error(err);}}
- async function askKnowledge(question){const text=VideoDesk.drugNameText(question).trim(),key=expertKey;if(!text||expertPending.has(key))return;const epoch=chatEpoch,controller=new AbortController();chatControllers.set(key,controller);query='';expertDrafts[key]='';expertPending.add(key);const thinking={step:0,timer:null};expertThinking.set(key,thinking);thinking.timer=setTimeout(()=>{if(epoch!==chatEpoch||!expertPending.has(key))return;thinking.step=1;if(activeRoute==='knowledge'&&expertKey===key)refresh();},700);expertChats[key].push({role:'user',text,transport:'deepseek'});refresh();try{const result=await RepKnowledgeAPI.ask(key,text,expertChats[key],controller.signal,chunk=>{if(epoch!==chatEpoch||controller.signal.aborted)return;let draft=expertStreaming.get(key);if(!draft){draft={text:''};expertStreaming.set(key,draft);}draft.text+=chunk;thinking.step=1;clearTimeout(thinking.timer);thinking.timer=null;if(activeRoute==='knowledge'&&expertKey===key){const body=document.getElementById('rw-stream-body');if(body)body.textContent=VideoDesk.drugNameText(draft.text);else refresh();}});if(epoch!==chatEpoch)return;expertChats[key].push({role:'assistant',answer:result.answer,expert:key,provider:'deepseek',followUps:result.followUps});expertChats[key]=expertChats[key].slice(-60);await persistKnowledge();}catch(err){if(epoch===chatEpoch&&err.name!=='AbortError'){expertChats[key].push({role:'error',text:err.message||'暂时无法获取回答，请重试'});await persistKnowledge().catch(error);}}finally{if(expertThinking.get(key)===thinking){clearTimeout(thinking.timer);expertThinking.delete(key);}if(chatControllers.get(key)===controller)chatControllers.delete(key);if(epoch===chatEpoch){expertPending.delete(key);expertStreaming.delete(key);if(activeRoute==='knowledge'){refresh();if(expertKey===key)document.getElementById('rw-chat-form')?.scrollIntoView?.({behavior:'smooth',block:'nearest'});}}}}
+ function chatIsAtEnd(){
+  const chat=document.getElementById('rw-chat-scroll');
+  return !chat||chat.scrollHeight-chat.scrollTop-chat.clientHeight<=24;
+ }
+ function scrollChatToEnd(){
+  const chat=document.getElementById('rw-chat-scroll');
+  if(chat)chat.scrollTop=chat.scrollHeight;
+ }
+ async function switchExpert(key){
+  if(!Object.hasOwn(EXPERTS,key)||key===expertKey)return;
+  expertDrafts[expertKey]=query;
+  expertKey=key;query=expertDrafts[key];
+  refresh();
+  scrollChatToEnd();
+  try{await persistKnowledge();}catch(err){error(err);}
+ }
+ async function askKnowledge(question){
+  const text=VideoDesk.drugNameText(question).trim(),key=expertKey;
+  if(!text||expertPending.has(key))return;
+  const epoch=chatEpoch,controller=new AbortController();
+  const showing=()=>activeRoute==='knowledge'&&expertKey===key;
+  chatControllers.set(key,controller);
+  query='';expertDrafts[key]='';expertPending.add(key);
+  const thinking={step:0,timer:null};
+  expertThinking.set(key,thinking);
+  thinking.timer=setTimeout(()=>{
+   if(epoch!==chatEpoch||!expertPending.has(key))return;
+   thinking.step=1;
+   if(showing())refresh();
+  },700);
+  expertChats[key].push({role:'user',text,transport:'deepseek'});
+  refresh();
+  scrollChatToEnd();
+  try{
+   const result=await RepKnowledgeAPI.ask(key,text,expertChats[key],controller.signal,chunk=>{
+    if(epoch!==chatEpoch||controller.signal.aborted)return;
+    let draft=expertStreaming.get(key);
+    if(!draft){draft={text:''};expertStreaming.set(key,draft);}
+    draft.text+=chunk;
+    thinking.step=1;
+    clearTimeout(thinking.timer);thinking.timer=null;
+    if(showing()){
+     const follow=chatIsAtEnd();
+     const body=document.getElementById('rw-stream-body');
+     if(body)body.textContent=VideoDesk.drugNameText(draft.text);else refresh();
+     if(follow)scrollChatToEnd();
+    }
+   });
+   if(epoch!==chatEpoch)return;
+   expertChats[key].push({role:'assistant',answer:result.answer,expert:key,provider:'deepseek',followUps:result.followUps});
+   expertChats[key]=expertChats[key].slice(-60);
+   await persistKnowledge();
+  }catch(err){
+   if(epoch===chatEpoch&&err.name!=='AbortError'){
+    expertChats[key].push({role:'error',text:err.message||'暂时无法获取回答，请重试'});
+    await persistKnowledge().catch(error);
+   }
+  }finally{
+   if(expertThinking.get(key)===thinking){clearTimeout(thinking.timer);expertThinking.delete(key);}
+   if(chatControllers.get(key)===controller)chatControllers.delete(key);
+   if(epoch===chatEpoch){
+    expertPending.delete(key);expertStreaming.delete(key);
+    if(showing()){
+     const follow=chatIsAtEnd();
+     refresh();
+     if(follow)scrollChatToEnd();
+    }
+   }
+  }
+ }
 
  function pendingVideoRequests(){
   return VideoDesk.requests(profile.id).filter(record=>['submitted','generating','reviewing'].includes(record.status));
