@@ -7,9 +7,8 @@ const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(STORE+key
 function save(key,value){try{localStorage.setItem(STORE+key,JSON.stringify(value));return true;}catch{toast('当前设备存储空间不足');return false;}}
 let published={name:'',photo:'assets/avatar-empty.svg'};
 let period=[7,30].includes(read('period',7))?read('period',7):7;
-let page='home',params={},doctorSearch='',currentMetric='qa',previewSpeaking=false,overviewIndex=0,overviewScrollFrame=0,overviewTouchStart=null,overviewSwipeUntil=0;
-const names={home:'首页',avatar:'我的数字人',videoDetail:'视频详情',shareVideo:'选择聊天',insights:'医生洞察',stats:'使用统计',feature:'使用详情',doctor:'医生洞察详情',knowledge:'知识库问答',agreements:'用户协议',scripts:'选择话术',generationRecords:'生成记录',modeling:'数字人建模'};
-const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let page='home',params={},doctorSearch='',currentMetric='qa',previewSpeaking=false;
+const names={home:'首页',avatar:'我的数字人',videoDetail:'视频详情',shareVideo:'选择聊天',insights:'医生洞察',topic:'医生列表',stats:'使用统计',feature:'使用详情',doctor:'医生洞察详情',knowledge:'知识库问答',agreements:'用户协议',scripts:'选择话术',generationRecords:'生成记录',modeling:'数字人建模'};
 let toastTimer;
 let afterSheetClose=null;
 function finishSheetAction(){const action=afterSheetClose;afterSheetClose=null;if(action)action();}
@@ -40,7 +39,7 @@ function linkedActivity(invitedOnly=false){
   question:event.type==='ask'?{text:event.question,topic:event.topic}:null
  }));
 }
-const overviewReferenceEvents=[...sampleLogins,...EVENTS.filter(event=>event.type==='qa'||event.type==='video')];
+const overviewReferenceEvents=[...sampleLogins,...EVENTS];
 const overviewReferenceBadge='<span class="rep-reference-badge">参考数据</span>';
 function projectOverview(){
  const activity=linkedActivity(true);
@@ -56,14 +55,44 @@ function eventsFor(doctor=null,type=null){
 }
 function typeCount(events,type){return events.filter(e=>e.type===type).length;}
 function countDoctors(events){return new Set(events.map(e=>e.doctor)).size;}
+function insightTopic(event){
+ if(event.type==='qa')return VideoDesk.drugNameText(event.question?.topic||event.topic||'胸腺法新问答');
+ return {video:'数字人观看',guides:'相关指南'}[event.type]||'';
+}
 function topTopics(events){
  const counts=new Map();
  for(const event of events){
-  const topic=event.type==='qa'?(event.question?.topic||event.topic||'日达仙问答'):
-   event.type==='video'?'数字人观看':event.type==='guides'?'相关指南':'';
-  if(typeof topic==='string'&&topic)counts.set(topic,(counts.get(topic)||0)+1);
+  const topic=insightTopic(event);
+  if(topic)counts.set(topic,(counts.get(topic)||0)+1);
  }
  return [...counts].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'zh-CN'));
+}
+function focusRankings(){
+ const doctors=new Map(insightDoctors().map(doctor=>[doctor.id,doctor]));
+ const topics=new Map();
+ for(const event of eventsFor()){
+  const topic=insightTopic(event);
+  if(!topic||!doctors.has(event.doctor))continue;
+  if(!topics.has(topic))topics.set(topic,new Map());
+  const counts=topics.get(topic);
+  counts.set(event.doctor,(counts.get(event.doctor)||0)+1);
+ }
+ return [...topics].map(([topic,counts])=>{
+  const rows=[...counts].map(([id,count])=>({doctor:doctors.get(id),count}))
+   .sort((a,b)=>b.count-a.count||doctorUserId(a.doctor).localeCompare(doctorUserId(b.doctor)));
+  return {topic,rows,total:rows.reduce((sum,row)=>sum+row.count,0)};
+ }).sort((a,b)=>b.total-a.total||a.topic.localeCompare(b.topic,'zh-CN'));
+}
+function doctorFocus(){
+ const topics=focusRankings();
+ return `<section class="panel rep-doctor-focus" aria-labelledby="rep-doctor-focus-title">
+  <div class="section-head"><h2 id="rep-doctor-focus-title">医生关注重点</h2></div>
+  ${topics.length?`<ol class="rep-focus-list">${topics.map(({topic,total},index)=>`<li>
+   <a href="${esc(routeUrl('topic',topic))}" class="rep-focus-row" data-topic="${esc(topic)}">
+    <span class="rep-focus-rank" aria-hidden="true">${index+1}</span><span class="rep-focus-name">${esc(topic)}</span>
+    <span class="rep-focus-count">${total} 次</span>${icon('chevron')}
+   </a></li>`).join('')}</ol>`:'<p class="rep-focus-empty">暂无洞察词条</p>'}
+ </section>`;
 }
 function latestLogin(doctorId){
  const logins=[
@@ -74,19 +103,17 @@ function latestLogin(doctorId){
  return latest?new Date(latest).toISOString():'';
 }
 function periodControl(){return `<div class="period-switch" role="group" aria-label="统计周期"><button data-period="7" class="${period===7?'active':''}" aria-pressed="${period===7}">近7天</button><button data-period="30" class="${period===30?'active':''}" aria-pressed="${period===30}">近30天</button></div>`;}
-function metricPanel(events){return `<div class="metrics-panel"><button class="metric" data-page="insights"><div class="metric-label">${icon('person')}活跃医生</div><div class="metric-value">${countDoctors(events)}<span>位</span></div></button><button class="metric" data-feature="qa"><div class="metric-label">${icon('chat')}日达仙问答</div><div class="metric-value">${typeCount(events,'qa')}<span>次</span></div></button><button class="metric" data-feature="guides"><div class="metric-label">${icon('book')}相关指南</div><div class="metric-value">${typeCount(events,'guides')}<span>次</span></div></button><button class="metric" data-feature="video"><div class="metric-label">${icon('play')}数字人观看</div><div class="metric-value">${typeCount(events,'video')}<span>次</span></div></button></div>`;}
-function overviewSeries(events,type){
- return Array.from({length:period},(_,index)=>{
-  const day=period-1-index, rows=events.filter(event=>event.day===day);
-  return {label:dayLabel(day),value:type==='doctors'?countDoctors(rows.filter(event=>event.type==='login')):typeCount(rows,type)};
- });
+function metricPanel(events,{home=false}={}){
+ const doctors=home?events.filter(event=>event.type==='login'):events;
+ const metrics=[
+  {label:'活跃医生',icon:'person',count:countDoctors(doctors),unit:'位',target:'data-page="insights"'},
+  ...[...MODULES,{id:'video',name:'数字人观看',icon:'play'}].map(({id,name,icon})=>({label:name,icon,count:typeCount(events,id),unit:'次',target:`data-feature="${id}"`}))
+ ];
+ return `<div class="metrics-panel">${metrics.map(metric=>`<button type="button" class="metric" ${metric.target}>
+  <span class="metric-label">${icon(metric.icon)}${metric.label}</span>
+  <span class="metric-value">${metric.count}<span>${metric.unit}</span></span>
+ </button>`).join('')}</div>`;
 }
-function overviewCharts(events){
- const items=[{name:'活跃用户',type:'doctors',value:countDoctors(events.filter(event=>event.type==='login')),unit:'位',icon:'person',page:'insights'},{name:'日达仙问答',type:'qa',value:typeCount(events,'qa'),unit:'次',icon:'chat',feature:'qa'},{name:'数字人观看',type:'video',value:typeCount(events,'video'),unit:'次',icon:'play',feature:'video'}];
- return `<section class="overview-carousel" aria-label="项目概览趋势"><div class="overview-charts" id="overview-charts">${items.map(item=>{const points=overviewSeries(events,item.type),max=Math.max(1,...points.map(point=>point.value));return `<button type="button" class="overview-chart" ${item.page?`data-page="${item.page}"`:`data-feature="${item.feature}"`} aria-label="${item.name}，${period===7?'近7天':'近30天'}共 ${item.value} ${item.unit}，查看详情"><span class="overview-chart-heading">${icon(item.icon)}<span>${item.name}</span></span><span class="overview-chart-bars" data-days="${period}" aria-hidden="true">${points.map(point=>`<i style="--bar-height:${point.value?Math.max(8,Math.round(point.value/max*100)):3}%" data-tooltip="${esc(point.label)} · ${point.value}${item.unit}"></i>`).join('')}</span><span class="overview-chart-foot"><strong>${item.value}<small>${item.unit}</small></strong><span>查看详情 ›</span></span></button>`;}).join('')}</div><div class="overview-carousel-progress"><div class="overview-page-dots" aria-label="切换概览图表">${items.map((item,index)=>`<button type="button" data-overview-index="${index}" aria-label="查看${item.name}图表" ${index===overviewIndex?'aria-current="true"':''} class="${index===overviewIndex?'active':''}"></button>`).join('')}</div></div></section>`;
-}
-function updateOverviewIndex(index){const dots=$$('[data-overview-index]');overviewIndex=Math.max(0,Math.min(index,dots.length-1));dots.forEach((dot,i)=>{dot.classList.toggle('active',i===overviewIndex);if(i===overviewIndex)dot.setAttribute('aria-current','true');else dot.removeAttribute('aria-current');});}
-function scrollOverviewTo(index,animate=true){const track=$('#overview-charts'),cards=$$('.overview-chart',track||document);if(!track||!cards.length)return;updateOverviewIndex(index);const left=cards[overviewIndex].offsetLeft-cards[0].offsetLeft;if(typeof track.scrollTo==='function')track.scrollTo({left,behavior:animate&&!reduced?'smooth':'instant'});else track.scrollLeft=left;}
 function moduleRows(events,onlyClinical=false){const items=onlyClinical?MODULES.filter(m=>m.id!=='qa'):MODULES;const max=Math.max(1,...items.map(m=>typeCount(events,m.id)));return items.map(m=>{const total=typeCount(events,m.id);const doctors=countDoctors(events.filter(e=>e.type===m.id));return `<button class="module-row" data-feature="${m.id}"><span class="module-icon">${icon(m.icon)}</span><div><h3>${m.name}</h3><div class="module-bar"><i style="width:${total/max*100}%"></i></div></div><strong>${total}</strong><span class="chevron">›</span></button>`;}).join('');}
 function photo(profile,cls='',alt='数字人形象'){return `<img class="${cls}" src="${esc(profile.photo)}" alt="${esc(alt)}">`;}
 function home(){
@@ -98,7 +125,8 @@ function home(){
    <h2>我的数字人</h2>
    <button class="text-btn" data-page="avatar">查看详情 ${icon('chevron')}</button>
   </div></section>
-  <section class="rep-overview" aria-labelledby="rep-overview-title"><div class="section-head"><h2 id="rep-overview-title">项目概览</h2>${periodControl()}</div>${overviewCharts(events)}</section>
+  <section class="rep-overview" aria-labelledby="rep-overview-title"><div class="section-head"><h2 id="rep-overview-title">项目概览</h2>${periodControl()}</div>${metricPanel(events,{home:true})}</section>
+  ${doctorFocus()}
   ${RepWorkspace.homeVideos()}`;
 }
 function doctorAccounts(){
@@ -127,15 +155,16 @@ function doctorLogin(doctorId){
 function insightTerms(topics){
  return topics.length?`<ul class="rw-insight-topic-list">${topics.map(([topic,count])=>`<li class="tag">${esc(topic)} <span>${count} 次</span></li>`).join('')}</ul>`:'<span>暂无词条</span>';
 }
-function doctorCard(doctor){
+function doctorCard(doctor,focus=null){
  const note=RepWorkspace.doctorNote(doctor.id), activity=eventsFor(doctor.id);
  const label=note||doctorUserId(doctor);
  const questions=typeCount(activity,'qa');
+ const topics=focus?[[focus.topic,focus.count]]:topTopics(activity);
  return `<article class="doctor-card rw-insight-card">
-  <a href="${esc(doctorRouteUrl(doctor.id))}" class="rw-insight-open" data-doctor="${esc(doctor.id)}" aria-label="查看${esc(label)}的洞察详情">
+  <a href="${esc(routeUrl('doctor',doctor.id))}" class="rw-insight-open" data-doctor="${esc(doctor.id)}" aria-label="查看${esc(label)}的洞察详情">
    ${doctorCardHeading(doctor,label)}
    ${doctorLogin(doctor.id)}
-   <div class="rw-insight-topics"><span>洞察词条</span>${insightTerms(topTopics(activity))}</div>
+   <div class="rw-insight-topics"><span>洞察词条</span>${insightTerms(topics)}</div>
    <span class="rw-insight-chevron" aria-hidden="true">查看详情 ${icon('chevron')}</span>
   </a>
   <div class="rw-insight-foot"><span class="qa-count">${questions} 次提问</span><button class="text-btn" type="button" data-edit-doctor-note="${esc(doctor.id)}">${note?'修改备注':'添加备注'}</button></div>
@@ -147,7 +176,16 @@ function insights(){
 function doctorList(){
  const term=doctorSearch.toLowerCase();
  const list=insightDoctors().filter(doctor=>doctorUserId(doctor).toLowerCase().includes(term)||RepWorkspace.doctorNote(doctor.id).toLowerCase().includes(term));
- return list.length?list.map(doctorCard).join(''):`<div class="empty">${icon('search')}暂无匹配的医生</div>`;
+ return list.length?list.map(doctor=>doctorCard(doctor)).join(''):`<div class="empty">${icon('search')}暂无匹配的医生</div>`;
+}
+function focusTopicDetail(){
+ const topic=params.topic;
+ const result=focusRankings().find(item=>item.topic===topic);
+ return `<section class="panel rep-topic-summary" aria-labelledby="rep-topic-title">
+  <div class="section-head"><h2 id="rep-topic-title">${esc(topic)}</h2>${periodControl()}</div>
+  <p>${result?.rows.length||0} 位医生 · ${result?.total||0} 次触发</p>
+ </section>
+ <div class="rep-topic-doctors">${result?result.rows.map(({doctor,count})=>doctorCard(doctor,{topic,count})).join(''):'<p class="empty">暂无触发该词条的医生</p>'}</div>`;
 }
 function editDoctorNote(id){
  openSheet('医生备注',`<label class="sr-only" for="doctor-note">备注（最多 12 字）</label><textarea class="rw-input" id="doctor-note" rows="2" maxlength="12" placeholder="请输入备注内容（最多12字）">${esc(RepWorkspace.doctorNote(id))}</textarea><button type="button" class="primary-button full" data-save-doctor-note="${esc(id)}">保存备注</button>`,'note');
@@ -161,8 +199,8 @@ function doctorDetail(){
  const questions=typeCount(current,'qa'), plays=typeCount(current,'video');
  const logins=typeCount(current,'login'), topics=topTopics(current);
  const questionMarkup=records.map(record=>`<li>
-  <p class="rw-question-text">${esc(record.question?.text||'该条提问未保存正文')}</p>
-  <div class="rw-question-meta">${record.question?.topic?`<span class="tag">${esc(record.question.topic)}</span>`:''}
+  <p class="rw-question-text">${esc(VideoDesk.drugNameText(record.question?.text||'该条提问未保存正文'))}</p>
+  <div class="rw-question-meta">${record.question?.topic?`<span class="tag">${esc(VideoDesk.drugNameText(record.question.topic))}</span>`:''}
    <time datetime="${esc(record.at)}">${esc(loginTimeFormat.format(new Date(record.at)))}</time>
   </div>
  </li>`).join('');
@@ -193,18 +231,19 @@ function chartHTML(events,type,id='trend'){
 function stats(){const events=eventsFor();return `<div class="page-toolbar"><h2>数据总览</h2><button class="text-btn" id="export-stats">${icon('download')}导出</button></div><div class="page-toolbar"><span class="status-badge">${period===7?'近7天':'近30天'}</span>${periodControl()}</div>${metricPanel(events)}<div class="section-head"><h2>使用趋势</h2></div><section class="panel"><div class="stat-heading"><h3>${[...MODULES,{id:'video',name:'数字人观看'}].find(m=>m.id===currentMetric).name}</h3><select id="trend-metric" aria-label="选择趋势指标">${[...MODULES,{id:'video',name:'数字人观看'}].map(m=>`<option value="${m.id}" ${m.id===currentMetric?'selected':''}>${m.name}</option>`).join('')}</select></div>${chartHTML(events,currentMetric)}</section><div class="section-head"><h2>功能明细</h2></div><section class="panel">${moduleRows(events)}<button class="module-row" data-feature="video"><span class="module-icon">${icon('play')}</span><div><h3>数字人观看</h3><div class="module-bar"><i style="width:100%"></i></div></div><strong>${typeCount(events,'video')}</strong><span class="chevron">›</span></button></section>`;}
 function render(){
  const workspace=RepWorkspace.render(page,params);
- const view={home,insights,stats,doctor:doctorDetail,feature:featureDetail}[page];
+ const view={home,insights,topic:focusTopicDetail,stats,doctor:doctorDetail,feature:featureDetail}[page];
  $('#main').innerHTML=workspace??view();
  if(page==='videoDetail')RepWorkspace.mountVideoPlayer();
  $('#screen-title').textContent=page==='feature'?featureName(params.type):names[page];
  $('#back').setAttribute('aria-label',page==='shareVideo'?'关闭':'返回');
  $('#profile img').src=published.photo;$('#profile img').alt=published.name;
- if(page==='home')requestAnimationFrame(()=>scrollOverviewTo(overviewIndex,false));
 }
 function renderKeepScroll(){const y=scrollY;render();window.scrollTo({top:y,behavior:'instant'});}
-function doctorRouteUrl(id){
+function routeUrl(target,value){
  const url=new URL(location.href);
- if(id)url.searchParams.set('doctor',id);else url.searchParams.delete('doctor');
+ url.searchParams.delete('doctor');
+ url.searchParams.delete('topic');
+ if(value&&['doctor','topic'].includes(target))url.searchParams.set(target,value);
  return url.href;
 }
 function navigate(target,newParams={},fromHistory=false,replace=false){
@@ -212,30 +251,39 @@ function navigate(target,newParams={},fromHistory=false,replace=false){
  stopSpeech();page=target;params=newParams;document.body.dataset.page=page;
  const selected=['videoDetail','scripts','modeling'].includes(page)?'avatar':page==='doctor'?'insights':page;
  $$('.tab').forEach(button=>{const on=button.dataset.page===selected;button.classList.toggle('active',on);button.setAttribute('aria-current',on?'page':'false');});
- if(!fromHistory)history[replace?'replaceState':'pushState']({page,params},'',doctorRouteUrl(page==='doctor'?params.id:''));
+ if(!fromHistory)history[replace?'replaceState':'pushState']({page,params},'',routeUrl(page,page==='doctor'?params.id:params.topic));
  render();window.scrollTo({top:0,behavior:'instant'});
 }
 history.scrollRestoration='manual';
-const initialDoctor=new URL(location.href).searchParams.get('doctor');
-if(!initialDoctor)history.replaceState({page:'home',params:{}},'');
+const entryParams=new URL(location.href).searchParams;
+const initialDoctor=entryParams.get('doctor');
+const initialTopic=VideoDesk.drugNameText(entryParams.get('topic'));
+if(!initialDoctor&&!initialTopic)history.replaceState({page:'home',params:{}},'');
 window.addEventListener('popstate',event=>{
  const state=event.state||{page:'home',params:{}};
  if($('#sheet').open&&!state.sheet)$('#sheet').close();
- if(state.sheet&&!$('#sheet').open)$('#sheet').showModal();
+ if(state.sheet&&!$('#sheet').open){$('#sheet').showModal();focusSheetContent();}
  if(state.page!==page||JSON.stringify(state.params||{})!==JSON.stringify(params))navigate(state.page,state.params||{},true);
  if(!state.sheet)finishSheetAction();
 });
 $('#back').onclick=()=>{
  if(page==='videoDetail')navigate('avatar');
  else if(page==='doctor'&&!params.fromList)navigate('insights',{},false,true);
+ else if(page==='topic'&&!params.fromHome)navigate('home',{},false,true);
  else history.back();
 };
 $('#brand').onclick=e=>{e.preventDefault();navigate('home');};
+function focusSheetContent(){
+ const title=$('#sheet-title');
+ const target=title.getClientRects().length?title:$('#sheet-body');
+ target.focus({preventScroll:true});
+}
 function openSheet(title,body,variant=''){
  stopSpeech();$('#rw-library-video')?.pause();
  const sheet=$('#sheet');sheet.dataset.variant=variant;
  $('#sheet-title').textContent=title;$('#sheet-body').innerHTML=body;
  if(!sheet.open){history.pushState({page,params,sheet:true},'');sheet.showModal();}
+ focusSheetContent();
 }
 $('#close-sheet').onclick=()=>$('#sheet').close();
 $('#sheet').addEventListener('close',()=>{if(history.state?.sheet)history.back();else finishSheetAction();});
@@ -258,15 +306,8 @@ function featureDetail(){
 }
 function stopSpeech(){if(window.speechSynthesis)window.speechSynthesis.cancel();previewSpeaking=false;const button=$('#preview-play');if(button)button.innerHTML=`${icon('play')}播放介绍`;}
 function exportStats(){const events=eventsFor();const rows=[['统计周期',`近${period}天`],['指标','次数','使用医生数'],...MODULES.map(m=>[m.name,typeCount(events,m.id),countDoctors(events.filter(e=>e.type===m.id))]),['数字人观看',typeCount(events,'video'),countDoctors(events.filter(e=>e.type==='video'))]];const csv='\ufeff'+rows.map(row=>row.map(cell=>'"'+String(cell).replace(/"/g,'""')+'"').join(',')).join('\r\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download=`knowdrug-代表端-近${period}天.csv`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('统计报表已导出');}
-document.addEventListener('scroll',event=>{if(event.target.id!=='overview-charts'||overviewScrollFrame)return;overviewScrollFrame=requestAnimationFrame(()=>{overviewScrollFrame=0;const track=$('#overview-charts'),cards=$$('.overview-chart',track||document);if(!track||!cards.length)return;const step=cards.length>1?cards[1].offsetLeft-cards[0].offsetLeft:1;updateOverviewIndex(Math.round(track.scrollLeft/Math.max(1,step)));});},true);
-document.addEventListener('touchstart',event=>{if(event.target.closest('#overview-charts')&&event.touches.length===1)overviewTouchStart={x:event.touches[0].clientX,y:event.touches[0].clientY};else overviewTouchStart=null;},{passive:true});
-document.addEventListener('touchend',event=>{if(!overviewTouchStart||!event.changedTouches.length)return;const dx=event.changedTouches[0].clientX-overviewTouchStart.x,dy=event.changedTouches[0].clientY-overviewTouchStart.y;overviewTouchStart=null;if(Math.abs(dx)>25&&Math.abs(dx)>Math.abs(dy))overviewSwipeUntil=Date.now()+450;},{passive:true});
 document.addEventListener('click',event=>{
  const target=event.target.closest('button,a');if(!target)return;
- if(target.closest('.overview-chart')&&Date.now()<overviewSwipeUntil)return;
- const overviewBar=event.target.closest('.overview-chart-bars i');
- if(overviewBar&&matchMedia('(hover: none)').matches){event.preventDefault();const wasActive=overviewBar.classList.contains('is-active');$$('.overview-chart-bars i.is-active').forEach(bar=>bar.classList.remove('is-active'));if(!wasActive)overviewBar.classList.add('is-active');return;}
- if(target.dataset.overviewIndex!==undefined){scrollOverviewTo(Number(target.dataset.overviewIndex));return;}
  if(target.dataset.editDoctorNote){editDoctorNote(target.dataset.editDoctorNote);return;}
  if(target.dataset.saveDoctorNote){
   const note=$('#doctor-note').value.trim(), id=target.dataset.saveDoctorNote, repId=RepWorkspace.currentRepId();
@@ -277,10 +318,11 @@ document.addEventListener('click',event=>{
  if(target.dataset.page){if(target.dataset.page==='insights')doctorSearch='';navigate(target.dataset.page);return;}
  if(target.dataset.period){period=Number(target.dataset.period);save('period',period);renderKeepScroll();return;}
  if(target.dataset.feature){navigate('feature',{type:target.dataset.feature,source:page,doctorId:page==='doctor'?params.id:null});return;}
- if(target.dataset.doctor){
+ if(target.dataset.doctor||target.dataset.topic){
   if(target.tagName==='A'&&(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey))return;
   event.preventDefault();
-  navigate('doctor',{id:target.dataset.doctor,fromList:page==='insights'});
+  if(target.dataset.topic)navigate('topic',{topic:target.dataset.topic,fromHome:true});
+  else navigate('doctor',{id:target.dataset.doctor,fromList:['insights','topic'].includes(page)});
   return;
  }
  if(target.dataset.chart){const root=target.closest('.panel')||$('#sheet-body');$$(`[data-chart="${target.dataset.chart}"]`,root).forEach(b=>b.classList.toggle('selected',b===target));$('#'+target.dataset.chart+'-value',root).textContent=target.dataset.chartLabel;return;}
@@ -301,5 +343,6 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)stopSpeech(
 VideoDesk.ready.then(()=>{
  RepWorkspace.init({profile:()=>published,back:()=>history.back(),go:(target,paramsOrReplace=false)=>navigate(target,typeof paramsOrReplace==='object'?paramsOrReplace:{},false,paramsOrReplace===true),refresh:()=>renderKeepScroll(),toast,modal:openSheet,closeThen:action=>{if($('#sheet').open){afterSheetClose=action;$('#sheet').close();}else action();},updateProfile:p=>{published={...published,name:p.name,photo:p.photo};$('#profile img').src=p.photo;$('#profile img').alt=p.name;}});
  if(initialDoctor)navigate('doctor',{id:initialDoctor},false,true);
+ else if(initialTopic)navigate('topic',{topic:initialTopic},false,true);
  else render();
 });

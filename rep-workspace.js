@@ -1,6 +1,7 @@
 /* Representative access to completed videos, account insights and KnowDrug. */
 const RepWorkspace=(()=>{
  const e=RepLocal.escape;
+ const drugText=value=>e(VideoDesk.drugNameText(value));
  const authKey='direct-representative-session';
  const signedOutKey='direct-representative-signed-out';
  let host, profile=null, activeRoute='home', libraryVideoId='', inviteVideoId='', videoFilter='all';
@@ -26,7 +27,7 @@ const RepWorkspace=(()=>{
  const doctorNote=id=>SaishengDemo.read('notes',{})[currentRepId()]?.[id]||'';
  const orderedVideos=()=>profile?VideoDesk.videos(profile.id,{includeSamples:true}):[];
  const selectedVideo=()=>orderedVideos().find(record=>record.id===libraryVideoId);
- const videoTitle=record=>record.title;
+ const videoTitle=record=>VideoDesk.drugNameText(record.title);
  const videoTag=record=>record.type==='interaction'?'情景互动':'单人视频';
  const videoSource=record=>record.clip.src;
  const videoFallback=record=>record.clip.fallbackSrc||'';
@@ -197,7 +198,7 @@ const RepWorkspace=(()=>{
   syncRate();
  }
  function richScript(script){
-  const text=String(script||'').trim();
+  const text=VideoDesk.drugNameText(script).trim();
   const inline=line=>e(line).replace(/\*\*([^*\n]+)\*\*/g,'<strong>$1</strong>');
   return text.split(/\r?\n\s*\r?\n/).filter(Boolean).map(block=>{
    const lines=block.split(/\r?\n/);
@@ -220,7 +221,7 @@ const RepWorkspace=(()=>{
    <span class="rw-video-row-copy">
     <strong>${e(title)}</strong>
     <span class="rw-video-row-meta"><time datetime="${e(record.at)}">${inLibrary?fullDate(record.at):shortDate.format(new Date(record.at))}</time><b class="rw-video-kind">${e(videoTag(record))}</b></span>
-    ${inLibrary?`<span class="rw-video-row-brief">${e(record.description||title)}</span>`:''}
+    ${inLibrary?`<span class="rw-video-row-brief">${drugText(record.description||title)}</span>`:''}
    </span>
    ${inLibrary?`<span class="rw-row-chevron" aria-hidden="true">${glyph('chevron')}</span>`:''}
   </button>`;
@@ -260,7 +261,7 @@ const RepWorkspace=(()=>{
   </section>`;
  }
  const EXPERTS={
-  drug:{name:'药品专家',questions:['有哪些日达仙药品资料？','如何查阅日达仙用法用量？','日达仙用药安全有哪些核对要点？'],followUps:['合并用药需要核对哪些资料？','如何核对特殊人群的说明书条目？','如何记录不良反应相关资料出处？','如何核对说明书的版本与来源？']},
+  drug:{name:'药品专家',questions:['有哪些胸腺法新药品资料？','如何查阅胸腺法新用法用量？','胸腺法新用药安全有哪些核对要点？'],followUps:['合并用药需要核对哪些资料？','如何核对特殊人群的说明书条目？','如何记录不良反应相关资料出处？','如何核对说明书的版本与来源？']},
   insurance:{name:'保险专家',questions:['创新支付服务如何申请？','申请材料需要核对哪些内容？','如何查看服务申请审核进度？'],followUps:['申请材料不齐时如何整理补充清单？','如何核对保障范围与服务规则？','如何梳理需要向服务团队确认的问题？','服务开通后还需要核对哪些信息？']},
   compliance:{name:'合规专家',questions:['对外沟通话术如何做资料核对？','患者资料使用前需要确认什么？','学术材料发布前应检查哪些内容？'],followUps:['如何保留材料审核记录？','分享链接前需要核对什么？','如何核对资料版本与使用范围？','如何整理患者资料的授权与脱敏核对清单？']}
  };
@@ -268,13 +269,13 @@ const RepWorkspace=(()=>{
 
  function expertSelector(){return `<section class="rw-expert-selector" aria-labelledby="rw-expert-label"><h3 id="rw-expert-label" class="sr-only">专家选择</h3><div class="rw-expert-options" role="group" aria-label="专家选择">${Object.entries(EXPERTS).map(([key,expert])=>`<button type="button" data-rw-expert="${key}" class="${key===expertKey?'active':''}" aria-pressed="${key===expertKey}">${expert.name}</button>`).join('')}</div></section>`;}
  function thinkingMarkup(step,avatar){return `<article class="kd-thinking-card" role="status" aria-live="polite"><div class="kd-thinking-head"><img src="${e(avatar)}" alt="数字人助手"><strong>正在查询</strong></div><div class="kd-thinking-steps">${['正在识别意图','正在查询专属数据库'].map((label,index)=>`<div class="kd-thinking-step ${index<step?'is-done':index===step?'is-active':''}" ${index===step?'aria-current="step"':''}><span class="kd-thinking-icon" aria-hidden="true"></span><span>${label}</span></div>`).join('')}</div></article>`;}
- function streamMarkup(key,expert){const draft=expertStreaming.get(key),thinking=thinkingMarkup(expertThinking.get(key)?.step||0,profile?.photo||'assets/representative.jpg');if(!draft?.text)return thinking;return thinking+`<div class="rw-chat-message assistant rw-chat-streaming"><img src="${e(profile?.photo||'assets/representative.jpg')}" alt="数字人助手"><div class="rw-chat-answer"><span class="rw-answer-expert">${expert.name}</span><p id="rw-stream-body">${e(draft.text)}</p><span class="rw-stream-status">正在生成<span aria-hidden="true">▍</span></span></div></div>`;}
- function knowledge(){const expert=EXPERTS[expertKey],messages=expertChats[expertKey],pending=expertPending.has(expertKey);let lastQuestion='';return `<section class="rw-agent">${messages.length?'':`<div class="rw-agent-welcome"><h3>猜你想问</h3><div class="rw-question-list">${expert.questions.map((q,i)=>`<button data-rw-question="${i}" data-question-expert="${expertKey}"><i aria-hidden="true">#</i><span>${e(q)}</span>${glyph('chevron')}</button>`).join('')}</div></div>`}<div class="rw-chat-messages" aria-live="polite">${messages.map((message,i)=>{if(message.role==='error')return `<div class="rw-chat-error" role="status"><p>${e(message.text)}</p><button class="text-btn" data-rw-retry="${i}">重新回答</button></div>`;if(message.role==='user'){lastQuestion=message.text;return `<div class="rw-chat-message user"><div>${e(message.text)}</div></div>`;}const related=Array.isArray(message.followUps)&&message.followUps.length===3?message.followUps:followUpQuestions(lastQuestion,expertKey);return `<div class="rw-chat-message assistant"><img src="${e(profile?.photo||'assets/representative.jpg')}" alt="数字人助手"><div class="rw-chat-answer"><span class="rw-answer-expert">${expert.name}</span><h3>${e(message.answer.title)}</h3><p>${e(message.answer.body)}</p>${message.answer.sources?.length?`<div class="rw-chat-sources">${message.answer.sources.map((source,index)=>`<span>[${index+1}] ${e(source.name)} · 第 ${source.section} 段</span>`).join('')}</div>`:''}<div class="rw-answer-tools"><button class="text-btn" data-rw-answer-copy="${i}">复制回答</button></div><div class="rw-followup"><h4>猜你想问</h4>${related.map((question,index)=>`<button type="button" data-rw-followup="${index}" data-answer-index="${i}" data-question-expert="${expertKey}">${e(question)}<span>›</span></button>`).join('')}</div></div></div>`;}).join('')}${pending?streamMarkup(expertKey,expert):''}</div></section><div class="rw-chat-composer">${expertSelector()}<form id="rw-chat-form"><label class="sr-only" for="rw-query">${expert.name}问题</label><textarea id="rw-query" rows="2" maxlength="1000" placeholder="向${expert.name}提问" enterkeyhint="enter">${e(query)}</textarea><div><button class="rw-chat-send" type="submit" aria-label="发送问题" ${pending?'disabled':''}>${glyph('send')}</button></div></form></div>`;}
+ function streamMarkup(key,expert){const draft=expertStreaming.get(key),thinking=thinkingMarkup(expertThinking.get(key)?.step||0,profile?.photo||'assets/representative.jpg');if(!draft?.text)return thinking;return thinking+`<div class="rw-chat-message assistant rw-chat-streaming"><img src="${e(profile?.photo||'assets/representative.jpg')}" alt="数字人助手"><div class="rw-chat-answer"><span class="rw-answer-expert">${expert.name}</span><p id="rw-stream-body">${drugText(draft.text)}</p><span class="rw-stream-status">正在生成<span aria-hidden="true">▍</span></span></div></div>`;}
+ function knowledge(){const expert=EXPERTS[expertKey],messages=expertChats[expertKey],pending=expertPending.has(expertKey);let lastQuestion='';return `<section class="rw-agent">${messages.length?'':`<div class="rw-agent-welcome"><h3>猜你想问</h3><div class="rw-question-list">${expert.questions.map((q,i)=>`<button data-rw-question="${i}" data-question-expert="${expertKey}"><i aria-hidden="true">#</i><span>${e(q)}</span>${glyph('chevron')}</button>`).join('')}</div></div>`}<div class="rw-chat-messages" aria-live="polite">${messages.map((message,i)=>{if(message.role==='error')return `<div class="rw-chat-error" role="status"><p>${drugText(message.text)}</p><button class="text-btn" data-rw-retry="${i}">重新回答</button></div>`;if(message.role==='user'){lastQuestion=message.text;return `<div class="rw-chat-message user"><div>${drugText(message.text)}</div></div>`;}const related=Array.isArray(message.followUps)&&message.followUps.length===3?message.followUps:followUpQuestions(lastQuestion,expertKey);return `<div class="rw-chat-message assistant"><img src="${e(profile?.photo||'assets/representative.jpg')}" alt="数字人助手"><div class="rw-chat-answer"><span class="rw-answer-expert">${expert.name}</span><h3>${drugText(message.answer.title)}</h3><p>${drugText(message.answer.body)}</p>${message.answer.sources?.length?`<div class="rw-chat-sources">${message.answer.sources.map((source,index)=>`<span>[${index+1}] ${e(source.name)} · 第 ${source.section} 段</span>`).join('')}</div>`:''}<div class="rw-answer-tools"><button class="text-btn" data-rw-answer-copy="${i}">复制回答</button></div><div class="rw-followup"><h4>猜你想问</h4>${related.map((question,index)=>`<button type="button" data-rw-followup="${index}" data-answer-index="${i}" data-question-expert="${expertKey}">${drugText(question)}<span>›</span></button>`).join('')}</div></div></div>`;}).join('')}${pending?streamMarkup(expertKey,expert):''}</div></section><div class="rw-chat-composer">${expertSelector()}<form id="rw-chat-form"><label class="sr-only" for="rw-query">${expert.name}问题</label><textarea id="rw-query" rows="2" maxlength="1000" placeholder="向${expert.name}提问" enterkeyhint="enter">${e(query)}</textarea><div><button class="rw-chat-send" type="submit" aria-label="发送问题" ${pending?'disabled':''}>${glyph('send')}</button></div></form></div>`;}
 
 
  async function persistKnowledge(){await RepLocal.put({id:'knowledge-chat:'+profile.id,activeExpert:expertKey,conversations:expertChats});}
  async function switchExpert(key){if(!Object.prototype.hasOwnProperty.call(EXPERTS,key)||key===expertKey)return;expertDrafts[expertKey]=query;expertKey=key;query=expertDrafts[key];refresh();try{await persistKnowledge();}catch(err){error(err);}}
- async function askKnowledge(question){const text=question.trim(),key=expertKey;if(!text||expertPending.has(key))return;const epoch=chatEpoch,controller=new AbortController();chatControllers.set(key,controller);query='';expertDrafts[key]='';expertPending.add(key);const thinking={step:0,timer:null};expertThinking.set(key,thinking);thinking.timer=setTimeout(()=>{if(epoch!==chatEpoch||!expertPending.has(key))return;thinking.step=1;if(activeRoute==='knowledge'&&expertKey===key)refresh();},700);expertChats[key].push({role:'user',text,transport:'deepseek'});refresh();try{const result=await RepKnowledgeAPI.ask(key,text,expertChats[key],controller.signal,chunk=>{if(epoch!==chatEpoch||controller.signal.aborted)return;let draft=expertStreaming.get(key);if(!draft){draft={text:''};expertStreaming.set(key,draft);}draft.text+=chunk;thinking.step=1;clearTimeout(thinking.timer);thinking.timer=null;if(activeRoute==='knowledge'&&expertKey===key){const body=document.getElementById('rw-stream-body');if(body)body.textContent=draft.text;else refresh();}});if(epoch!==chatEpoch)return;expertChats[key].push({role:'assistant',answer:result.answer,expert:key,provider:'deepseek',followUps:result.followUps});expertChats[key]=expertChats[key].slice(-60);await persistKnowledge();}catch(err){if(epoch===chatEpoch&&err.name!=='AbortError'){expertChats[key].push({role:'error',text:err.message||'暂时无法获取回答，请重试'});await persistKnowledge().catch(error);}}finally{if(expertThinking.get(key)===thinking){clearTimeout(thinking.timer);expertThinking.delete(key);}if(chatControllers.get(key)===controller)chatControllers.delete(key);if(epoch===chatEpoch){expertPending.delete(key);expertStreaming.delete(key);if(activeRoute==='knowledge'){refresh();if(expertKey===key)document.getElementById('rw-chat-form')?.scrollIntoView?.({behavior:'smooth',block:'nearest'});}}}}
+ async function askKnowledge(question){const text=VideoDesk.drugNameText(question).trim(),key=expertKey;if(!text||expertPending.has(key))return;const epoch=chatEpoch,controller=new AbortController();chatControllers.set(key,controller);query='';expertDrafts[key]='';expertPending.add(key);const thinking={step:0,timer:null};expertThinking.set(key,thinking);thinking.timer=setTimeout(()=>{if(epoch!==chatEpoch||!expertPending.has(key))return;thinking.step=1;if(activeRoute==='knowledge'&&expertKey===key)refresh();},700);expertChats[key].push({role:'user',text,transport:'deepseek'});refresh();try{const result=await RepKnowledgeAPI.ask(key,text,expertChats[key],controller.signal,chunk=>{if(epoch!==chatEpoch||controller.signal.aborted)return;let draft=expertStreaming.get(key);if(!draft){draft={text:''};expertStreaming.set(key,draft);}draft.text+=chunk;thinking.step=1;clearTimeout(thinking.timer);thinking.timer=null;if(activeRoute==='knowledge'&&expertKey===key){const body=document.getElementById('rw-stream-body');if(body)body.textContent=VideoDesk.drugNameText(draft.text);else refresh();}});if(epoch!==chatEpoch)return;expertChats[key].push({role:'assistant',answer:result.answer,expert:key,provider:'deepseek',followUps:result.followUps});expertChats[key]=expertChats[key].slice(-60);await persistKnowledge();}catch(err){if(epoch===chatEpoch&&err.name!=='AbortError'){expertChats[key].push({role:'error',text:err.message||'暂时无法获取回答，请重试'});await persistKnowledge().catch(error);}}finally{if(expertThinking.get(key)===thinking){clearTimeout(thinking.timer);expertThinking.delete(key);}if(chatControllers.get(key)===controller)chatControllers.delete(key);if(epoch===chatEpoch){expertPending.delete(key);expertStreaming.delete(key);if(activeRoute==='knowledge'){refresh();if(expertKey===key)document.getElementById('rw-chat-form')?.scrollIntoView?.({behavior:'smooth',block:'nearest'});}}}}
 
  function pendingVideoRequests(){
   return VideoDesk.requests(profile.id).filter(record=>['submitted','generating','reviewing'].includes(record.status));
@@ -289,9 +290,9 @@ const RepWorkspace=(()=>{
    const poster=VideoDesk.gallery.find(clip=>clip.id===record.clipId)?.poster;
    const content=`
     ${poster?`<img src="${e(poster)}" alt="" loading="lazy">`:''}
-    <span class="rw-video-row-copy"><strong>${e(record.title)}</strong>
+    <span class="rw-video-row-copy"><strong>${drugText(record.title)}</strong>
     <span class="rw-video-row-meta"><time datetime="${e(record.submittedAt)}">${fullDate(record.submittedAt)}</time><b class="rw-video-kind">${videoTag(record)}</b><b class="rw-video-status is-pending">${VideoDesk.statusLabels[record.status]}</b></span>
-    <span class="rw-video-row-brief">${e(record.description)}</span></span>`;
+    <span class="rw-video-row-brief">${drugText(record.description)}</span></span>`;
    const row=record.status==='submitted'
     ? `<button type="button" class="rw-video-row" data-rw-cancel-request="${e(record.id)}" aria-haspopup="dialog">${content}</button>`
     : `<div class="rw-video-row">${content}</div>`;
@@ -322,7 +323,7 @@ const RepWorkspace=(()=>{
   const requests=VideoDesk.requests(profile.id);
   if(!requests.length)return '<div class="rw-empty">暂无生成申请记录</div>';
   return `<ul class="panel rw-card rw-account-list" aria-label="生成申请记录">${requests.map(request=>{
-   const content=`<span class="rw-generation-copy"><strong>${e(request.video?.title||request.title)}</strong><small>${videoTag(request)} · <time datetime="${e(request.submittedAt)}">${fullDate(request.submittedAt)}</time></small></span>
+   const content=`<span class="rw-generation-copy"><strong>${drugText(request.video?.title||request.title)}</strong><small>${videoTag(request)} · <time datetime="${e(request.submittedAt)}">${fullDate(request.submittedAt)}</time></small></span>
     <span class="rw-generation-status" data-status="${request.status==='published'?'generated':e(request.status)}">${VideoDesk.statusLabels[request.status]}</span>`;
    const entry=request.status==='submitted'
     ? `<button type="button" class="rw-generation-entry" data-rw-cancel-request="${e(request.id)}" aria-haspopup="dialog">${content}</button>`
@@ -340,7 +341,7 @@ const RepWorkspace=(()=>{
  function confirmCancelRequest(id){
   const request=VideoDesk.requests(profile.id).find(item=>item.id===id && item.status==='submitted');
   if(!request){refresh();host.toast('申请状态已更新');return;}
-  host.modal('取消视频生成',`<p>确认取消「${e(request.title)}」的生成申请？</p><div class="rw-actions">
+  host.modal('取消视频生成',`<p>确认取消「${drugText(request.title)}」的生成申请？</p><div class="rw-actions">
    ${button('dismiss-video-request','继续等待',true)}
    <button type="button" class="primary-button" data-rw-end-request="${e(id)}">确认取消</button></div>`,'video-confirmation');
  }
@@ -349,7 +350,7 @@ const RepWorkspace=(()=>{
   if(!record){host.toast('暂无可分享的视频');return;}
   inviteVideoId=record.id;
   document.getElementById('rw-library-video')?.pause();
-  host.modal('邀请医生',`<div class="rw-invite-video rw-invite-preview"><img src="${e(videoPoster(record))}" alt=""><div><strong>${e(record.title)}</strong><time>${fullDate(record.at)}</time></div></div>
+  host.modal('邀请医生',`<div class="rw-invite-video rw-invite-preview"><img src="${e(videoPoster(record))}" alt=""><div><strong>${drugText(record.title)}</strong><time>${fullDate(record.at)}</time></div></div>
    <p class="rw-invite-notice">本视频<strong>仅限转发给医生</strong>（医疗卫生专业人士）作学术交流使用，请不要转发给患者、家属或发布到朋友圈、视频号等公开平台；也请勿剪辑修改，保持原片完整。采用一对一发送给医生本人即可。如医生希望转给他人，麻烦委婉说明本内容仅面向医生。感谢配合</p>
    <div class="rw-invite-share-actions">${button('share-doctor','分享',true)}${button('copy-invite','复制链接')}</div>`,'invite');
  }
@@ -419,7 +420,7 @@ const RepWorkspace=(()=>{
   sharePending=recipients;
   const names=recipients.map(id=>shareChats.find(chat=>chat.id===id).name).join('、');
   host.modal('转发视频',`<p class="rw-share-recipients">发送给 ${e(names)}</p>
-   <div class="rw-share-card"><img src="${e(videoPoster(video))}" alt=""><h3>${e(video.title)}</h3></div>
+   <div class="rw-share-card"><img src="${e(videoPoster(video))}" alt=""><h3>${drugText(video.title)}</h3></div>
    <div class="rw-invite-share-actions">${button('cancel-share','取消',true)}${button('send-share','发送')}</div>`);
  }
  function sendShare(video){

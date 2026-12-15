@@ -4,6 +4,7 @@ const VideoDesk = (() => {
   const root = new URL('../', document.currentScript.src);
   const asset = name => new URL('assets/' + name, root).href;
   const cover = asset('representative.jpg');
+  const drugNameText = value => String(value ?? '').replace(/日[达達]仙/g, '胸腺法新');
   const sampleRepresentatives = {
     [primaryRep]: { name: '林晓', photo: cover, phone: '13900000118', modeled: true, contactQr: asset('contact-qr-26118.png') },
     [secondaryRep]: { name: '谢安琪', photo: cover, phone: '13900000113', modeled: true, contactQr: asset('contact-qr-26113.png') }
@@ -59,14 +60,14 @@ const VideoDesk = (() => {
   const knowledgeClip = {
     id: 'knowledge-answer', type: 'narration', duration: 30, captions,
     src: asset('knowledge-answer-v1.mp4'), poster: asset('knowledge-answer-v1.jpg'),
-    script: '日达仙产品介绍。'
+    script: '胸腺法新产品介绍。'
   };
   const sampleClips = [
     [clip('welcome'), '数字人欢迎视频'],
     [clip('perioperative'), '肺癌围术期，指南为什么把胸腺法新写进去了'],
     [clip('oncology'), '胸腺法新在肿瘤治疗中的优势'],
     [clip('pd1'), 'PD-1时代，免疫调节剂还能一起用吗？'],
-    [knowledgeClip, '同样叫胸腺肽，为什么选日达仙']
+    [knowledgeClip, '同样叫胸腺肽，为什么选胸腺法新']
   ];
   const representativeSamples = initialVideos.flatMap(initial => sampleClips
     .filter(([source]) => source.src !== initial.clip.src)
@@ -86,7 +87,7 @@ const VideoDesk = (() => {
       if (!entry || typeof entry.title !== 'string' || !Number.isFinite(entry.duration) || entry.duration <= 0 ||
           !['narration', 'interaction'].includes(entry.type)) throw new Error('视频资料不完整');
       const source = {
-        id, title: entry.title, type: entry.type, duration: entry.duration, script: entry.script || '', captions,
+        id, title: drugNameText(entry.title), type: entry.type, duration: entry.duration, script: drugNameText(entry.script), captions,
         src: mediaURL(entry.file, /^[a-z\d][\w.-]*\.mp4$/i),
         poster: mediaURL(entry.poster, /^[a-z\d][\w.-]*\.(?:jpe?g|png|webp)$/i)
       };
@@ -104,7 +105,7 @@ const VideoDesk = (() => {
           throw new Error('视频记录不完整');
         }
         return {
-          ...completedVideo({ ...row, repId, source }),
+          ...completedVideo({ ...row, title: drugNameText(row.title), description: drugNameText(row.description), repId, source }),
           isIntroduction: Boolean(row.isIntroduction)
         };
       })]))];
@@ -247,6 +248,6 @@ const VideoDesk = (() => {
   return {
     ready, get gallery() { return cloud ? [...cloud.clips.values()] : gallery; },
     bundledClip, cloudPlaylist, localVideos, sameSource, representatives, videos, savePlayerSettings, publish, requests, quota,
-    requestVideo, cancelRequest, advanceRequest, statusLabels
+    requestVideo, cancelRequest, advanceRequest, statusLabels, drugNameText
   };
 })();

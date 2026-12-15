@@ -16,47 +16,47 @@ const DOCTORS = [
 const QUESTION_BANK = [
  {
   "topic": "用法用量",
-  "text": "如何查阅日达仙的用法用量？"
+  "text": "如何查阅胸腺法新的用法用量？"
  },
  {
   "topic": "用药安全",
-  "text": "日达仙与其他药物合用时，需要核对哪些信息？"
+  "text": "胸腺法新与其他药物合用时，需要核对哪些信息？"
  },
  {
   "topic": "特殊人群",
-  "text": "特殊人群使用日达仙前，需要核对哪些背景信息？"
+  "text": "特殊人群使用胸腺法新前，需要核对哪些背景信息？"
  },
  {
   "topic": "指南证据",
-  "text": "如何查阅日达仙相关的指南与循证资料？"
+  "text": "如何查阅胸腺法新相关的指南与循证资料？"
  },
  {
   "topic": "用药安全",
-  "text": "如何查找日达仙说明书中的注意事项与不良反应？"
+  "text": "如何查找胸腺法新说明书中的注意事项与不良反应？"
  },
  {
   "topic": "临床研究",
-  "text": "解读日达仙相关研究时，如何梳理研究终点？"
+  "text": "解读胸腺法新相关研究时，如何梳理研究终点？"
  },
  {
   "topic": "用法用量",
-  "text": "查阅日达仙用法用量前，应核对哪些资料？"
+  "text": "查阅胸腺法新用法用量前，应核对哪些资料？"
  },
  {
   "topic": "特殊人群",
-  "text": "不同人群使用日达仙时，应该查阅哪些说明书信息？"
+  "text": "不同人群使用胸腺法新时，应该查阅哪些说明书信息？"
  },
  {
   "topic": "指南证据",
-  "text": "日达仙相关资料中，如何区分指南意见与原始研究？"
+  "text": "胸腺法新相关资料中，如何区分指南意见与原始研究？"
  },
  {
   "topic": "用药安全",
-  "text": "如何建立日达仙合并用药核对清单？"
+  "text": "如何建立胸腺法新合并用药核对清单？"
  }
 ];
 const TOPIC_MATERIALS={'用法用量':'说明书用法用量及资料核对清单','用药安全':'药物相互作用与注意事项资料','特殊人群':'特殊人群用药资料','指南证据':'指南阅读要点与原始出处','临床研究':'研究设计与终点解读资料'};
-const MODULES=[{id:'qa',name:'日达仙问答',icon:'chat'},{id:'guides',name:'相关指南',icon:'book'}];
+const MODULES=[{id:'qa',name:'胸腺法新问答',icon:'chat'},{id:'guides',name:'相关指南',icon:'book'}];
 const DATE_KEY = new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 const DATE_ANCHOR = new Date(DATE_KEY+'T12:00:00+08:00');
 // Browser-local product fixtures: applications are scoped to one doctor and use anonymous patient IDs.
@@ -65,7 +65,7 @@ const PAYMENT_APPLICATIONS=DOCTORS.flatMap((doctor,index)=>{
  return Array.from({length:[5,4,6,3][index%4]},(_,i)=>{
   const ago=15+i*3+index%5,createdAt=new Date(DATE_ANCHOR.getTime()-ago*86400000).toISOString();
   const status=statuses[(i+index)%statuses.length];
-  return {id:`PAY-${doctor.id.toUpperCase()}-${String(i+1).padStart(3,'0')}`,doctorId:doctor.id,patientId:`P${String(index*10+i+1).padStart(4,'0')}`,service:'日达仙创新支付服务',status,createdAt,updatedAt:new Date(Date.parse(createdAt)+(status==='active'?3:2)*86400000).toISOString(),progress:{active:'申请审核已通过，服务已开通。',reviewing:'申请材料核验完成，正在进行服务审核。',needs_info:'需要补充保障信息及相关材料，待患者完善后继续审核。',closed:'申请审核未通过，可查看审核结果并补充相关说明。'}[status]};
+  return {id:`PAY-${doctor.id.toUpperCase()}-${String(i+1).padStart(3,'0')}`,doctorId:doctor.id,patientId:`P${String(index*10+i+1).padStart(4,'0')}`,service:'胸腺法新创新支付服务',status,createdAt,updatedAt:new Date(Date.parse(createdAt)+(status==='active'?3:2)*86400000).toISOString(),progress:{active:'申请审核已通过，服务已开通。',reviewing:'申请材料核验完成，正在进行服务审核。',needs_info:'需要补充保障信息及相关材料，待患者完善后继续审核。',closed:'申请审核未通过，可查看审核结果并补充相关说明。'}[status]};
  });
 });
 const EVENTS=[];
