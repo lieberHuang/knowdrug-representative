@@ -352,9 +352,11 @@ body[data-page="knowledge"] #main { display: flex; flex-direction: column; flex:
   padding: 9px var(--rep-gutter) 11px; border-top: 1px solid #eee7e4; background: #f9f9f9;
 }
 .rw-expert-selector { padding: 0 0 10px; }
-.rw-expert-options { gap: 0; padding: 2px; border-radius: 24px; background: #ffceb3; }
-.rw-expert-options button { min-height: 44px; padding: 6px 3px; border: 0; border-radius: 22px; background: none; color: #6c625f; font-size: .875rem; font-weight: 400; }
-.rw-expert-options button.active { background: #fff; color: var(--rep-ink); box-shadow: none; font-weight: 500; }
+.rw-expert-options { position: relative; gap: 0; padding: 0 2px; background: none; }
+.rw-expert-options::before { content: ''; position: absolute; inset: 2px 0; border-radius: 20px; background: #ffceb3; pointer-events: none; }
+.rw-expert-options button { position: relative; isolation: isolate; min-height: 44px; padding: 6px 3px; border: 0; border-radius: 22px; background: none; color: #6c625f; font-size: .875rem; font-weight: 400; }
+.rw-expert-options button.active { background: none; color: var(--rep-ink); box-shadow: none; font-weight: 500; }
+.rw-expert-options button.active::before { content: ''; position: absolute; inset: 3px 0; z-index: -1; border-radius: 19px; background: #fff; }
 .rw-expert-options button:focus-visible { outline-offset: -3px; }
 .rw-chat-composer form {
   display: var(--rep-compose-layout, block); grid-template-columns: minmax(0, 1fr) 44px; align-items: center; gap: 7px;
