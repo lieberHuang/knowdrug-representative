@@ -342,7 +342,14 @@ const RepWorkspace=(()=>{
    <div class="rw-video-detail-heading"><span class="rw-video-kind">${videoTag(clip)}</span></div>
    <div class="rw-video-script"><h3>脚本</h3>${richScript(clip.script||clip.title)}</div>
   </section>
-  <div class="rw-video-invite-dock"><button type="button" class="primary-button" data-rw-submit-request="${e(clipId)}" ${available?'':'disabled'}>${available?'确认生成':'额度已用完'}</button></div>`;
+  <div class="rw-video-invite-dock"><button type="button" class="primary-button" data-rw-confirm-request="${e(clipId)}" aria-haspopup="dialog" ${available?'':'disabled'}>${available?'确认生成':'额度已用完'}</button></div>`;
+ }
+ function confirmVideoRequest(clipId){
+  const clip=VideoDesk.gallery.find(item=>item.id===clipId);
+  if(!clip)return;
+  host.modal('确认生成视频',`<p>确认使用「${drugText(clip.title)}」提交视频生成申请？</p><div class="rw-actions">
+   ${button('dismiss-video-request','返回',true)}
+   <button type="button" class="primary-button" data-rw-submit-request="${e(clipId)}">确认生成</button></div>`,'video-confirmation');
  }
  function confirmCancelRequest(id){
   const request=VideoDesk.requests(profile.id).find(item=>item.id===id && item.status==='submitted');
@@ -649,17 +656,17 @@ const RepWorkspace=(()=>{
    if(target.dataset.rw==='phone-login'){openPhoneLogin();return;}
    if(!profile)return;
    const {rw, rwSelect, rwFilter, rwShareVideo, rwExpert, rwQuestion, rwFollowup, rwRetry,
-    rwRequest, rwSubmitRequest, rwCancelRequest, rwEndRequest}=target.dataset;
+    rwRequest, rwConfirmRequest, rwSubmitRequest, rwCancelRequest, rwEndRequest}=target.dataset;
    const record=id=>orderedVideos().find(item=>item.id===id);
    if(rwRequest){host.go('scriptPreview',{id:rwRequest});return;}
+   if(rwConfirmRequest&&activeRoute==='scriptPreview'){confirmVideoRequest(rwConfirmRequest);return;}
    if(rwCancelRequest){confirmCancelRequest(rwCancelRequest);return;}
-   if(rw==='dismiss-video-request'){host.closeThen(refresh);return;}
+   if(rw==='dismiss-video-request'){host.closeThen(()=>{if(activeRoute!=='scriptPreview')refresh();});return;}
    if(rwSubmitRequest&&activeRoute==='scriptPreview'){
     try{
      VideoDesk.requestVideo(profile.id,rwSubmitRequest);
-     host.go('generationRecords',true);
-     host.toast('生成申请已提交');
-    }catch(err){error(err);}
+     host.closeThen(()=>{host.go('generationRecords',true);host.toast('生成申请已提交');});
+    }catch(err){host.closeThen(()=>error(err));}
     return;
    }
    if(rwEndRequest){
