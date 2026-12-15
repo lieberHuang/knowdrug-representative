@@ -376,8 +376,19 @@ const RepWorkspace=(()=>{
   if(!profile.modeled)return `<section class="rw-avatar-onboard"><div class="rw-onboard-portrait"><img src="assets/avatar-empty.svg" alt=""></div><h2>创建我的数字人</h2>${button('modeling','开始建模')}</section>`;
   const hasPublishedVideos=orderedVideos().length>0;
   const hasVideos=hasPublishedVideos||pendingVideoRequests().length>0;
+  const quota=VideoDesk.quota(profile.id);
   return `<section class="rw-avatar-summary" aria-label="数字人形象">
-   <div class="rw-avatar-summary-content"><div><h2>${e(profile.name)}</h2><span>${hasPublishedVideos?'数字人视频已就绪':'数字人已建模'}</span></div>${button('scripts','创建新视频')}</div>
+   <div class="rw-avatar-summary-content">
+    <div><h2>${e(profile.name)}</h2><span>${hasPublishedVideos?'数字人视频已就绪':'数字人已建模'}</span></div>
+    <div class="rw-avatar-quota">
+     <h3 id="rw-avatar-quota-title">剩余额度</h3>
+     <dl aria-labelledby="rw-avatar-quota-title">
+      <div><dt>口播视频</dt><dd><strong>${quota.narration}</strong> 条</dd></div>
+      <div><dt>情景互动</dt><dd><strong>${quota.interaction}</strong> 条</dd></div>
+     </dl>
+    </div>
+    ${button('scripts','创建新视频')}
+   </div>
    <div class="rw-avatar-summary-portrait"><img src="${e(profile.photo)}" alt="${e(profile.name)}的数字人形象"></div>
   </section>
    ${hasVideos?digitalVideos():`<section class="panel rw-card rw-video-empty-state"><img src="assets/avatar-empty.svg" alt=""><h3>暂无生成视频</h3></section>`}`;
