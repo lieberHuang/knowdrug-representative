@@ -105,9 +105,13 @@ function latestLogin(doctorId){
 function periodControl(){return `<div class="period-switch" role="group" aria-label="统计周期"><button data-period="7" class="${period===7?'active':''}" aria-pressed="${period===7}">近7天</button><button data-period="30" class="${period===30?'active':''}" aria-pressed="${period===30}">近30天</button></div>`;}
 function metricPanel(events,{home=false}={}){
  const doctors=home?events.filter(event=>event.type==='login'):events;
+ const usageMetrics=[...MODULES,{id:'video',name:'数字人观看',icon:'play'}].map(({id,name,icon})=>
+  home&&id==='guides'
+   ? {label:'新注册医生',icon:'clock',count:insightDoctors().length,unit:'位',target:'data-page="insights"'}
+   : {label:name,icon,count:typeCount(events,id),unit:'次',target:`data-feature="${id}"`});
  const metrics=[
   {label:'活跃医生',icon:'person',count:countDoctors(doctors),unit:'位',target:'data-page="insights"'},
-  ...[...MODULES,{id:'video',name:'数字人观看',icon:'play'}].map(({id,name,icon})=>({label:name,icon,count:typeCount(events,id),unit:'次',target:`data-feature="${id}"`}))
+  ...usageMetrics
  ];
  return `<div class="metrics-panel">${metrics.map(metric=>`<button type="button" class="metric" ${metric.target}>
   <span class="metric-label">${icon(metric.icon)}${metric.label}</span>
@@ -135,8 +139,11 @@ function doctorAccounts(){
  return [...linked,...fixtures];
 }
 function insightDoctors(){
- return doctorAccounts().filter(doctor=>dayStamp(Date.now())-dayStamp(doctor.created)<period*86400000)
-  .sort((a,b)=>b.created.localeCompare(a.created));
+ const now=Date.now(),today=dayStamp(now);
+ return doctorAccounts().filter(doctor=>{
+  const registered=Date.parse(doctor.created);
+  return registered<=now&&withinPeriod({day:(today-dayStamp(registered))/86400000});
+ }).sort((a,b)=>Date.parse(b.created)-Date.parse(a.created));
 }
 const doctorUserId=doctor=>doctor.userId||doctor.id;
 function doctorCardHeading(doctor,label){
