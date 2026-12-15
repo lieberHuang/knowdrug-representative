@@ -376,7 +376,10 @@ const RepWorkspace=(()=>{
   if(!profile.modeled)return `<section class="rw-avatar-onboard"><div class="rw-onboard-portrait"><img src="assets/avatar-empty.svg" alt=""></div><h2>创建我的数字人</h2>${button('modeling','开始建模')}</section>`;
   const hasPublishedVideos=orderedVideos().length>0;
   const hasVideos=hasPublishedVideos||pendingVideoRequests().length>0;
-  return `<section class="rw-avatar-summary" aria-label="数字人形象"><img src="${e(profile.photo)}" alt="${e(profile.name)}的数字人形象"><div><h2>${e(profile.name)}</h2><span>${hasPublishedVideos?'数字人视频已就绪':'数字人已建模'}</span></div>${button('scripts','创建新视频',true)}</section>
+  return `<section class="rw-avatar-summary" aria-label="数字人形象">
+   <div class="rw-avatar-summary-content"><div><h2>${e(profile.name)}</h2><span>${hasPublishedVideos?'数字人视频已就绪':'数字人已建模'}</span></div>${button('scripts','创建新视频')}</div>
+   <div class="rw-avatar-summary-portrait"><img src="${e(profile.photo)}" alt="${e(profile.name)}的数字人形象"></div>
+  </section>
    ${hasVideos?digitalVideos():`<section class="panel rw-card rw-video-empty-state"><img src="assets/avatar-empty.svg" alt=""><h3>暂无生成视频</h3></section>`}`;
  }
  function scripts(){

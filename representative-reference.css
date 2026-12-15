@@ -143,11 +143,20 @@ body:is([data-page="feature"], [data-page="doctor"], [data-page="topic"]) #main 
 .rep-feature-empty { color: var(--rep-muted); }
 
 /* Digital human and playback. */
-.rw-avatar-summary { display: grid; grid-template-columns: auto minmax(0,1fr) auto; gap: 11px; padding: 14px; border: 0; border-radius: var(--rep-card-radius); background: #fff; }
-.rw-avatar-summary img, #sheet-body .rw-my-profile img { width: 54px; height: 54px; border: 1px solid #ffc497; border-radius: 50%; }
-.rw-avatar-summary h2 { margin: 0 0 3px; font-size: 1.125rem; font-weight: 650; }
+.rw-avatar-summary {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 46%); align-items: stretch;
+  gap: clamp(10px, 3vw, 18px); min-height: clamp(168px, 32vh, 355px); min-height: clamp(168px, 32svh, 355px);
+  padding: clamp(12px, 3.8vw, 23px); margin-bottom: 14px;
+  border: 1px solid var(--rep-line); border-radius: var(--rep-card-radius);
+  background: linear-gradient(110deg, #fff 40%, #fff3e9);
+}
+.rw-avatar-summary-content { display: flex; min-width: 0; flex-direction: column; justify-content: center; align-items: flex-start; gap: clamp(14px, 3vh, 26px); }
+.rw-avatar-summary h2 { margin: 0 0 6px; font-size: 1.3rem; font-weight: 650; overflow-wrap: anywhere; }
 .rw-avatar-summary span, .rw-list-count { color: var(--rep-muted); font-size: .8125rem; }
-.rw-avatar-summary .secondary-button { min-height: 40px; padding: 5px 8px; font-size: .75rem; white-space: nowrap; }
+.rw-avatar-summary .primary-button { min-height: 44px; width: fit-content; max-width: 100%; padding: 8px 12px; font-size: .875rem; white-space: normal; }
+.rw-avatar-summary-portrait { position: relative; min-width: 0; border: 1px solid #f4dbc9; border-radius: 14px; overflow: hidden; background: #f8e8dc; }
+.rw-avatar-summary-portrait img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; object-fit: contain; }
+#sheet-body .rw-my-profile img { width: 54px; height: 54px; border: 1px solid #ffc497; border-radius: 50%; }
 .rw-video-list-card { padding: 15px; }
 .rw-video-list-card .rw-heading, .rw-video-detail-reach .rw-heading { padding: 0; }
 .rw-video-filters button { min-height: 36px; padding: 5px 11px; border: 0; background: #fbf1eb; color: var(--rep-ink); font-size: .875rem; font-weight: 400; }
@@ -424,7 +433,6 @@ button:focus-visible, a:focus-visible, :is(input,textarea):focus-visible { outli
   .rep-overview, .rw-home-videos { padding-inline: 12px; }
   .rw-home-video-card .rw-video-row { padding-inline: 8px; gap: 6px; }
   .rw-home-share { font-size: .75rem; }
-  .rw-avatar-summary { gap: 8px; }
   .rw-video-list-card .rw-video-row { gap: 7px; padding-inline: 8px; }
   .rw-video-list-card .rw-video-row > img { width: 49px; height: 66px; }
   .rw-insight-login, .rw-insight-topics { grid-template-columns: 54px minmax(0,1fr); gap: 6px; }
